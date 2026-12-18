@@ -40,6 +40,7 @@ interface DashboardModuleProps {
   simulation: PortfolioSimulationResult;
   speciesById: Record<string, SpeciesRecord>;
   specialistMode: boolean;
+  onToggleSpecialistMode?: () => void;
   onNavigate: (tab: string) => void;
   onToggleFloodRegime: () => void;
   onTriggerClimateCrisis: () => void;
@@ -54,6 +55,7 @@ export default function DashboardModule({
   simulation,
   speciesById,
   specialistMode,
+  onToggleSpecialistMode,
   onNavigate,
   onToggleFloodRegime,
   onTriggerClimateCrisis,
@@ -232,53 +234,157 @@ export default function DashboardModule({
         </div>
       )}
 
-      {/* Priority KPI Strip (Section 21) */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard
-          label="Área Analisada"
-          value={`${formatNumber(simulation.effectiveAreaHa, 1)} ha`}
-          sub={`Total imóvel: ${formatNumber(property.totalAreaHa, 0)} ha`}
-          provenance="usuario"
-        />
-        <KpiCard
-          label="Investimento Inicial"
-          value={formatBrl(financial.initialInvestmentBrl)}
-          sub={
-            financial.budgetExceededBrl > 0
-              ? `Excede capital em ${formatBrl(financial.budgetExceededBrl)}`
-              : `Capital disp.: ${formatBrl(property.availableCapitalBrl)}`
-          }
-          alert={financial.budgetExceededBrl > 0}
-          provenance="modelo"
-        />
-        <KpiCard
-          label="VPL Esperado"
-          value={formatBrl(financial.npvBrl)}
-          sub={`TIR: ${financial.irrPct !== null ? `${formatNumber(financial.irrPct, 1)}% a.a.` : 'N/A'} · ${simulationConfig.horizonYears} anos`}
-          alert={financial.npvBrl <= 0}
-          positive={financial.npvBrl > 0}
-          provenance="modelo"
-        />
-        <KpiCard
-          label="Risco de Prejuízo (Sim.)"
-          value={formatPct(monteCarlo.simulatedLossFrequencyPct, 1)}
-          sub={`${monteCarlo.runs.toLocaleString('pt-BR')} cenários · P50 ${formatBrl(monteCarlo.medianNpvBrl, true)}`}
-          alert={monteCarlo.simulatedLossFrequencyPct >= 30}
-          provenance="modelo"
-        />
-        <KpiCard
-          label="1ª Receita / Giro"
-          value={financial.firstRevenueYear ? `Ano ${financial.firstRevenueYear}` : '—'}
-          sub={`Giro máx.: ${formatBrl(financial.workingCapitalNeededBrl, true)}`}
-          provenance="modelo"
-        />
-        <KpiCard
-          label="Confiabilidade Evidências"
-          value={`${simulation.evidenceConfidenceIndex}/100`}
-          sub={`Resiliência clim.: ${simulation.climateResilienceScore}/100`}
-          provenance="literatura"
-        />
-      </div>
+      {/* Priority KPI Strip — Distinct for Simplified (Producer/Executive) vs Specialist (Audit/Quant) */}
+      {!specialistMode ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="nativa-panel p-4 space-y-1">
+            <span className="text-xs font-medium text-[#5A635F]">1. Quanto investir para plantar</span>
+            <div
+              className={`font-mono-tabular text-xl font-semibold ${
+                financial.budgetExceededBrl > 0 ? 'text-[#B66B42]' : 'text-[#123B30]'
+              }`}
+            >
+              {formatBrl(financial.initialInvestmentBrl)}
+            </div>
+            <p className="text-xs text-[#5A635F]">
+              {financial.budgetExceededBrl > 0
+                ? `Faltam ${formatBrl(financial.budgetExceededBrl)} frente ao orçamento atual`
+                : `Cabe no orçamento disponível (${formatBrl(property.availableCapitalBrl)}) para ${formatNumber(simulation.effectiveAreaHa, 1)} ha`}
+            </p>
+          </div>
+
+          <div className="nativa-panel p-4 space-y-1">
+            <span className="text-xs font-medium text-[#5A635F]">2. Ganho líquido estimado ({simulationConfig.horizonYears} anos)</span>
+            <div
+              className={`font-mono-tabular text-xl font-semibold ${
+                financial.npvBrl > 0 ? 'text-[#123B30]' : 'text-[#B66B42]'
+              }`}
+            >
+              {formatBrl(financial.npvBrl)}
+            </div>
+            <p className="text-xs text-[#5A635F]">
+              {financial.npvBrl > 0
+                ? 'Resultado positivo já descontando custos de plantio, manutenção e frete até SP'
+                : 'Atenção: nas condições atuais o retorno não paga todo o investimento'}
+            </p>
+          </div>
+
+          <div className="nativa-panel p-4 space-y-1">
+            <span className="text-xs font-medium text-[#5A635F]">3. Nível de segurança do plantio</span>
+            <div
+              className={`text-xl font-semibold ${
+                monteCarlo.simulatedLossFrequencyPct < 15
+                  ? 'text-[#123B30]'
+                  : monteCarlo.simulatedLossFrequencyPct < 35
+                  ? 'text-[#8A6218]'
+                  : 'text-[#B66B42]'
+              }`}
+            >
+              {monteCarlo.simulatedLossFrequencyPct < 15
+                ? 'Risco Baixo'
+                : monteCarlo.simulatedLossFrequencyPct < 35
+                ? 'Risco Moderado'
+                : 'Risco Elevado'}
+            </div>
+            <p className="text-xs text-[#5A635F]">
+              Em {formatNumber(100 - monteCarlo.simulatedLossFrequencyPct, 0)}% dos cenários de clima e preço testados o projeto fecha no azul
+            </p>
+          </div>
+
+          <div className="nativa-panel p-4 space-y-1">
+            <span className="text-xs font-medium text-[#5A635F]">4. Quando começa a gerar renda</span>
+            <div className="font-mono-tabular text-xl font-semibold text-[#123B30]">
+              {financial.firstRevenueYear ? `${financial.firstRevenueYear}º ano` : 'Ciclo longo'}
+            </div>
+            <p className="text-xs text-[#5A635F]">
+              {financial.simplePaybackYears
+                ? `Investimento se paga por completo por volta do ${financial.simplePaybackYears}º ano`
+                : 'Retorno concentrado no longo prazo'}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <KpiCard
+              label="Área Analisada"
+              value={`${formatNumber(simulation.effectiveAreaHa, 1)} ha`}
+              sub={`Total imóvel: ${formatNumber(property.totalAreaHa, 0)} ha`}
+              provenance="usuario"
+            />
+            <KpiCard
+              label="Investimento Inicial"
+              value={formatBrl(financial.initialInvestmentBrl)}
+              sub={
+                financial.budgetExceededBrl > 0
+                  ? `Excede capital em ${formatBrl(financial.budgetExceededBrl)}`
+                  : `Capital disp.: ${formatBrl(property.availableCapitalBrl)}`
+              }
+              alert={financial.budgetExceededBrl > 0}
+              provenance="modelo"
+            />
+            <KpiCard
+              label="VPL Esperado"
+              value={formatBrl(financial.npvBrl)}
+              sub={`TIR: ${financial.irrPct !== null ? `${formatNumber(financial.irrPct, 1)}% a.a.` : 'N/A'} · ${simulationConfig.horizonYears} anos`}
+              alert={financial.npvBrl <= 0}
+              positive={financial.npvBrl > 0}
+              provenance="modelo"
+            />
+            <KpiCard
+              label="Risco de Prejuízo (Sim.)"
+              value={formatPct(monteCarlo.simulatedLossFrequencyPct, 1)}
+              sub={`${monteCarlo.runs.toLocaleString('pt-BR')} cenários · P50 ${formatBrl(monteCarlo.medianNpvBrl, true)}`}
+              alert={monteCarlo.simulatedLossFrequencyPct >= 30}
+              provenance="modelo"
+            />
+            <KpiCard
+              label="1ª Receita / Giro"
+              value={financial.firstRevenueYear ? `Ano ${financial.firstRevenueYear}` : '—'}
+              sub={`Giro máx.: ${formatBrl(financial.workingCapitalNeededBrl, true)}`}
+              provenance="modelo"
+            />
+            <KpiCard
+              label="Confiabilidade Evidências"
+              value={`${simulation.evidenceConfidenceIndex}/100`}
+              sub={`Resiliência clim.: ${simulation.climateResilienceScore}/100`}
+              provenance="literatura"
+            />
+          </div>
+
+          {/* Specialist Quantitative Telemetry Bar */}
+          <div className="rounded-lg border border-[#123B30]/25 bg-[#123B30]/[0.04] px-4 py-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono-tabular">
+            <div>
+              <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5A635F]">VaR 95% (P5)</span>
+              <strong className={monteCarlo.var95Brl < 0 ? 'text-[#B66B42]' : 'text-[#123B30]'}>
+                {formatBrl(monteCarlo.var95Brl)}
+              </strong>
+            </div>
+            <div>
+              <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5A635F]">CVaR 95% (Cauda)</span>
+              <strong className={monteCarlo.cvar95Brl < 0 ? 'text-[#B66B42]' : 'text-[#123B30]'}>
+                {formatBrl(monteCarlo.cvar95Brl)}
+              </strong>
+            </div>
+            <div>
+              <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5A635F]">Taxa Desconto Real</span>
+              <strong className="text-[#123B30]">{formatNumber(simulationConfig.discountRateReal * 100, 1)}% a.a.</strong>
+            </div>
+            <div>
+              <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5A635F]">Preço Equilíbrio</span>
+              <strong className="text-[#242E2B]">R$ {formatNumber(financial.minCommercialPricePerKgBrl, 2)}/kg</strong>
+            </div>
+            <div>
+              <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5A635F]">Aversão Risco (λ)</span>
+              <strong className="text-[#123B30]">λ = {simulationConfig.riskAversionLambda.toFixed(2)}</strong>
+            </div>
+            <div>
+              <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5A635F]">PRNG Mulberry32</span>
+              <strong className="text-[#242E2B]">Seed #{simulationConfig.seed}</strong>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Executive Recommendation Panel */}
       <div
@@ -359,11 +465,11 @@ export default function DashboardModule({
                     <div key={row.id} className="flex flex-wrap items-center justify-between gap-1.5 py-2">
                       <div className="min-w-0">
                         <span className="font-medium text-[#242E2B]">{row.name}</span>{' '}
-                        <span className="italic text-[#5A635F]">{row.scientific}</span>
+                        {specialistMode && <span className="italic text-[#5A635F]">{row.scientific}</span>}
                       </div>
                       <div className="flex items-center gap-2 font-mono-tabular shrink-0">
                         <span>{row.ha} ha ({row.pct}%)</span>
-                        {el && <EvidenceGradeBadge grade={el.evidenceGrade} />}
+                        {specialistMode && el && <EvidenceGradeBadge grade={el.evidenceGrade} />}
                       </div>
                     </div>
                   );
@@ -381,11 +487,21 @@ export default function DashboardModule({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#123B30]">
-                Fluxo de Caixa Acumulado ({simulationConfig.useNominalValues ? 'Valores Nominais' : 'Valores Reais'})
+                {specialistMode
+                  ? `Fluxo de Caixa Acumulado & VPL Descontado (${simulationConfig.useNominalValues ? 'Valores Nominais' : 'Valores Reais'})`
+                  : 'Evolução do Dinheiro no Caixa ao Longo dos Anos'}
               </h2>
               <p className="text-xs text-[#5A635F]">
-                Payback simples: {financial.simplePaybackYears ? `${financial.simplePaybackYears} anos` : 'Fora do horizonte'} · Payback descontado:{' '}
-                {financial.discountedPaybackYears ? `${financial.discountedPaybackYears} anos` : 'Fora do horizonte'}
+                {specialistMode ? (
+                  <>
+                    Payback simples: {financial.simplePaybackYears ? `${financial.simplePaybackYears} anos` : 'Fora do horizonte'} · Payback descontado:{' '}
+                    {financial.discountedPaybackYears ? `${financial.discountedPaybackYears} anos` : 'Fora do horizonte'}
+                  </>
+                ) : (
+                  <>
+                    Mostra quando o saldo acumulado das colheitas supera o custo inicial investido no plantio.
+                  </>
+                )}
               </p>
             </div>
             <TrendingUp className="h-4 w-4 shrink-0 text-[#456B4F]" />
@@ -412,14 +528,16 @@ export default function DashboardModule({
                   fillOpacity={0.65}
                   strokeWidth={2}
                 />
-                <Area
-                  type="monotone"
-                  dataKey="cumulativeDiscountedBrl"
-                  stroke="#456B4F"
-                  fill="none"
-                  strokeDasharray="4 3"
-                  strokeWidth={2}
-                />
+                {specialistMode && (
+                  <Area
+                    type="monotone"
+                    dataKey="cumulativeDiscountedBrl"
+                    stroke="#456B4F"
+                    fill="none"
+                    strokeDasharray="4 3"
+                    strokeWidth={2}
+                  />
+                )}
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -484,28 +602,56 @@ export default function DashboardModule({
 
         <div className="nativa-panel p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#123B30]">Pendências de Diagnóstico & Governança</h3>
-            <ProvenancePill provenance={climate.apiLive ? 'observado' : 'demonstrativo'} compact />
+            <h3 className="text-sm font-semibold text-[#123B30]">
+              {specialistMode ? 'Pendências de Diagnóstico & Governança' : 'Próximos Passos Recomendados'}
+            </h3>
+            {specialistMode && <ProvenancePill provenance={climate.apiLive ? 'observado' : 'demonstrativo'} compact />}
           </div>
-          {soilPendings.length > 0 ? (
-            <div className="rounded border border-[#D5AC62]/60 bg-[#FBF7EC] p-3 text-xs text-[#6B4E12]">
-              <strong className="block mb-1">Parâmetros edáficos ausentes (laudo laboratorial pendente):</strong>
-              <span>{soilPendings.join(', ')}.</span>
-            </div>
+          {specialistMode ? (
+            soilPendings.length > 0 ? (
+              <div className="rounded border border-[#D5AC62]/60 bg-[#FBF7EC] p-3 text-xs text-[#6B4E12]">
+                <strong className="block mb-1">Parâmetros edáficos ausentes (laudo laboratorial pendente):</strong>
+                <span>{soilPendings.join(', ')}.</span>
+              </div>
+            ) : (
+              <div className="rounded border border-[#456B4F]/30 bg-[#DCE9DC]/40 p-3 text-xs text-[#123B30]">
+                Caracterização edáfica básica preenchida. Validar recomendações de calagem/adubação com laudo agronômico.
+              </div>
+            )
           ) : (
-            <div className="rounded border border-[#456B4F]/30 bg-[#DCE9DC]/40 p-3 text-xs text-[#123B30]">
-              Caracterização edáfica básica preenchida. Validar recomendações de calagem/adubação com laudo agronômico.
+            <div className="rounded border border-[#456B4F]/30 bg-[#FAF9F5] p-3 text-xs text-[#242E2B] space-y-1">
+              <p>
+                <strong>1. Revisar área e orçamento:</strong> confirme hectares e capital disponível no diagnóstico da propriedade.
+              </p>
+              <p>
+                <strong>2. Conferir venda em São Paulo:</strong> veja compradores e simule frete coletivo com vizinhos para aumentar a margem.
+              </p>
+              {soilPendings.length > 0 && (
+                <p className="text-[#6B4E12]">
+                  <strong>3. Análise de solo:</strong> há {soilPendings.length} itens de laboratório ainda não preenchidos (recomendado antes do plantio).
+                </p>
+              )}
             </div>
           )}
           <div className="text-xs text-[#5A635F] space-y-1">
             <p>
-              • <strong>Espécies descartadas:</strong>{' '}
+              • <strong>Espécies descartadas p/ proteger seu plantio:</strong>{' '}
               {simulation.eligibility.filter((e) => !e.eligible && speciesById[e.speciesId]?.biome === property.biome).length}{' '}
-              no bioma atual (ver justificativas fisiológicas no Simulador).
+              espécies incompatíveis com a água/clima atual foram filtradas automaticamente.
             </p>
-            <p>
-              • <strong>Conexão comercial SP:</strong> Compradores paulistas estão classificados por nível de verificação (sem atribuir parcerias não confirmadas).
-            </p>
+            {!specialistMode && onToggleSpecialistMode && (
+              <p>
+                •{' '}
+                <button
+                  type="button"
+                  onClick={onToggleSpecialistMode}
+                  className="font-semibold text-[#123B30] underline hover:text-[#456B4F]"
+                >
+                  Ativar Modo Especialista
+                </button>{' '}
+                para inspecionar TIR, VaR/CVaR 95%, graus de evidência científica (A–D) e parâmetros de solo.
+              </p>
+            )}
           </div>
           <div className="flex gap-3 pt-1">
             <button

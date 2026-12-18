@@ -23,12 +23,16 @@ interface MarketPolicyModuleProps {
   property: PropertyProfile;
   simulation: PortfolioSimulationResult;
   speciesList: SpeciesRecord[];
+  specialistMode: boolean;
+  onEnableSpecialistMode?: () => void;
 }
 
 export default function MarketPolicyModule({
   property,
   simulation,
   speciesList,
+  specialistMode,
+  onEnableSpecialistMode,
 }: MarketPolicyModuleProps) {
   const biomeSpecies = speciesList.filter((s) => s.biome === property.biome);
   const [selectedSpId, setSelectedSpId] = useState(biomeSpecies[0]?.id ?? 'acai');
@@ -73,32 +77,45 @@ export default function MarketPolicyModule({
   const nativaMarginBrl = pilotPriceBrl - nativaVariableCostBrl;
   const nativaMarginPct = pilotPriceBrl > 0 ? (nativaMarginBrl / pilotPriceBrl) * 100 : 0;
 
+  const effectiveSubTab = !specialistMode && subTab === 'negocio' ? 'sp_mercado' : subTab;
+  const visibleTabs = specialistMode
+    ? [
+        { id: 'sp_mercado', label: 'Mercado & Compradores SP' },
+        { id: 'coletivo', label: 'Comercialização Coletiva' },
+        { id: 'politicas', label: 'Políticas & Segurança Jurídica' },
+        { id: 'negocio', label: 'ROI Consultoria & Comparativo' },
+      ]
+    : [
+        { id: 'sp_mercado', label: 'Compradores em SP' },
+        { id: 'coletivo', label: 'Venda Coletiva & Frete' },
+        { id: 'politicas', label: 'Crédito & Apoio Público' },
+      ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 4</span>
           <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
-            Inteligência de Mercado (São Paulo), Políticas Públicas & Negócio B2B
+            {specialistMode
+              ? 'Inteligência de Mercado (São Paulo), Políticas Públicas & Negócio B2B'
+              : 'Onde Vender em São Paulo, Frete Coletivo & Linhas de Apoio'}
           </h1>
           <p className="text-xs text-[#5A635F]">
-            Conexão de plantios dispersos a beneficiadores e compradores em São Paulo, comercialização coletiva, triagem legal (Lei nº 12.651/2012) e calculadora de ROI da consultoria.
+            {specialistMode
+              ? 'Conexão de plantios dispersos a beneficiadores e compradores em São Paulo, comercialização coletiva, triagem legal (Lei nº 12.651/2012) e calculadora de ROI da consultoria.'
+              : 'Veja empresas que compram produtos da floresta em São Paulo, quanto você economiza juntando carga com vizinhos e programas de crédito rural.'}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap rounded-md border border-[#DFDDD3] bg-white p-1 sm:p-0.5 gap-1 sm:gap-0 text-xs">
-          {[
-            { id: 'sp_mercado', label: 'Mercado & Compradores SP' },
-            { id: 'coletivo', label: 'Comercialização Coletiva' },
-            { id: 'politicas', label: 'Políticas & Segurança Jurídica' },
-            { id: 'negocio', label: 'ROI Consultoria & Comparativo' },
-          ].map((t) => (
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap rounded-md border border-[#DFDDD3] bg-white p-1 sm:p-0.5 gap-1 sm:gap-0 text-xs">
+          {visibleTabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id as typeof subTab)}
               className={`rounded px-2.5 sm:px-3 py-1.5 font-medium leading-tight ${
-                subTab === t.id ? 'bg-[#123B30] text-white' : 'text-[#242E2B] hover:bg-[#F5F3EB]'
+                effectiveSubTab === t.id ? 'bg-[#123B30] text-white' : 'text-[#242E2B] hover:bg-[#F5F3EB]'
               }`}
             >
               {t.label}
@@ -108,7 +125,7 @@ export default function MarketPolicyModule({
       </div>
 
       {/* SUBTAB 1: SP MARKET & BUYERS */}
-      {subTab === 'sp_mercado' && (
+      {effectiveSubTab === 'sp_mercado' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
             {biomeSpecies.map((sp) => (
@@ -150,9 +167,11 @@ export default function MarketPolicyModule({
                     <YAxis unit=" R$" tick={{ fontSize: 11 }} />
                     <Tooltip formatter={(val: unknown) => [`R$ ${Number(val).toFixed(2)}/kg`]} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="farmgateBrlKg" name="Ao Produtor (R$/kg)" stroke="#123B30" strokeWidth={2.5} />
+                    <Line type="monotone" dataKey="farmgateBrlKg" name="Pago ao Produtor (R$/kg)" stroke="#123B30" strokeWidth={2.5} />
                     <Line type="monotone" dataKey="wholesaleSpBrlKg" name="Atacado SP Beneficiado" stroke="#456B4F" strokeWidth={2} />
-                    <Line type="monotone" dataKey="retailRefBrlKg" name="Referência Varejo SP" stroke="#B66B42" strokeWidth={1.8} strokeDasharray="4 3" />
+                    {specialistMode && (
+                      <Line type="monotone" dataKey="retailRefBrlKg" name="Referência Varejo SP" stroke="#B66B42" strokeWidth={1.8} strokeDasharray="4 3" />
+                    )}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -248,7 +267,7 @@ export default function MarketPolicyModule({
       )}
 
       {/* SUBTAB 2: COLLECTIVE COMMERCIALIZATION CALCULATOR */}
-      {subTab === 'coletivo' && (
+      {effectiveSubTab === 'coletivo' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="nativa-panel p-5 lg:col-span-5 space-y-3 text-xs">
             <h2 className="text-sm font-semibold text-[#123B30] flex items-center gap-1.5">
@@ -325,7 +344,7 @@ export default function MarketPolicyModule({
       )}
 
       {/* SUBTAB 3: PUBLIC POLICIES & LEGAL SECURITY */}
-      {subTab === 'politicas' && (
+      {effectiveSubTab === 'politicas' && (
         <div className="space-y-4">
           <div className="rounded-lg border border-[#123B30]/30 bg-[#DCE9DC]/40 p-4 text-xs text-[#123B30] flex items-start gap-2.5">
             <Scale className="h-4 w-4 shrink-0 mt-0.5" />
@@ -372,7 +391,7 @@ export default function MarketPolicyModule({
       )}
 
       {/* SUBTAB 4: B2B BUSINESS MODEL ROI + COMPETITIVE MATRIX */}
-      {subTab === 'negocio' && (
+      {effectiveSubTab === 'negocio' && specialistMode && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="nativa-panel p-5 lg:col-span-5 space-y-3 text-xs">
@@ -481,6 +500,22 @@ export default function MarketPolicyModule({
             </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {!specialistMode && onEnableSpecialistMode && (
+        <div className="rounded-lg border border-[#DFDDD3] bg-[#FAF9F5] px-4 py-3 text-xs text-[#5A635F] flex flex-wrap items-center justify-between gap-2">
+          <span>Consultor ou avaliador? Veja também a Calculadora de ROI B2B e a Matriz Competitiva completa.</span>
+          <button
+            type="button"
+            onClick={() => {
+              onEnableSpecialistMode();
+              setSubTab('negocio');
+            }}
+            className="font-semibold text-[#123B30] underline hover:text-[#456B4F]"
+          >
+            Abrir análise B2B no Modo Especialista →
+          </button>
         </div>
       )}
     </div>

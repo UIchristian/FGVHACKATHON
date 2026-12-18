@@ -48,6 +48,7 @@ interface BiologyLibraryModuleProps {
   speciesList: SpeciesRecord[];
   evidenceRecords: EvidenceRecord[];
   specialistMode: boolean;
+  onEnableSpecialistMode?: () => void;
   onAddEvidence: (record: EvidenceRecord) => void;
   onUpdateEvidenceStatus: (id: string, status: 'pendente' | 'confirmado' | 'rejeitado') => void;
 }
@@ -56,6 +57,7 @@ export default function BiologyLibraryModule({
   speciesList,
   evidenceRecords,
   specialistMode,
+  onEnableSpecialistMode,
   onAddEvidence,
   onUpdateEvidenceStatus,
 }: BiologyLibraryModuleProps) {
@@ -191,37 +193,58 @@ export default function BiologyLibraryModule({
     setEvDoi('');
   }
 
+  const effectiveSubTab = specialistMode ? activeSubTab : 'especies';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 2</span>
           <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
-            Inteligência Biológica & Biblioteca Científica
+            {specialistMode
+              ? 'Inteligência Biológica & Biblioteca Científica'
+              : 'Guia Prático das 10 Espécies Nativas (Amazônia & Cerrado)'}
           </h1>
           <p className="text-xs text-[#5A635F]">
-            10 espécies nativas (Amazônia e Cerrado), curvas de crescimento quantitativas, pesquisa científica sem raspagem indevida e extração com confirmação humana.
+            {specialistMode
+              ? '10 espécies nativas (Amazônia e Cerrado), curvas de crescimento quantitativas, pesquisa científica sem raspagem indevida e extração com confirmação humana.'
+              : 'Veja quando cada árvore começa a produzir, quanto custa plantar, resistência à seca/alagamento e potencial de venda.'}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:flex rounded-md border border-[#DFDDD3] bg-white p-1 sm:p-0.5 gap-1 sm:gap-0 text-xs">
-          {[
-            { id: 'especies', label: 'Base das 10 Espécies' },
-            { id: 'biblioteca', label: 'Biblioteca Científica' },
-            { id: 'extracao', label: `Extração & Meta-Análise (${evidenceRecords.length})` },
-          ].map((tab) => (
+        {specialistMode ? (
+          <div className="grid grid-cols-1 sm:flex rounded-md border border-[#DFDDD3] bg-white p-1 sm:p-0.5 gap-1 sm:gap-0 text-xs">
+            {[
+              { id: 'especies', label: 'Base das 10 Espécies' },
+              { id: 'biblioteca', label: 'Biblioteca Científica' },
+              { id: 'extracao', label: `Extração & Meta-Análise (${evidenceRecords.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSubTab(tab.id as typeof activeSubTab)}
+                className={`rounded px-3 py-1.5 font-medium transition-colors ${
+                  effectiveSubTab === tab.id ? 'bg-[#123B30] text-white' : 'text-[#242E2B] hover:bg-[#F5F3EB]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          onEnableSpecialistMode && (
             <button
-              key={tab.id}
               type="button"
-              onClick={() => setActiveSubTab(tab.id as typeof activeSubTab)}
-              className={`rounded px-3 py-1.5 font-medium transition-colors ${
-                activeSubTab === tab.id ? 'bg-[#123B30] text-white' : 'text-[#242E2B] hover:bg-[#F5F3EB]'
-              }`}
+              onClick={() => {
+                onEnableSpecialistMode();
+                setActiveSubTab('biblioteca');
+              }}
+              className="rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
             >
-              {tab.label}
+              Abrir Artigos Científicos & Meta-Análise (Modo Especialista) →
             </button>
-          ))}
-        </div>
+          )
+        )}
       </div>
 
       {/* Species Selector Strip */}
@@ -275,25 +298,74 @@ export default function BiologyLibraryModule({
       </div>
 
       {/* SUBTAB 1: SPECIES PROFILE + GROWTH CURVES */}
-      {activeSubTab === 'especies' && (
+      {effectiveSubTab === 'especies' && (
         <div className="space-y-5">
           <div className="nativa-panel p-5 space-y-4">
             <div className="flex flex-col gap-2 border-b border-[#EAE8DF] pb-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h2 className="font-serif-editorial text-xl font-semibold text-[#123B30]">
-                  {selectedSpecies.popularName} — <span className="italic">{selectedSpecies.scientificName}</span>
+                  {selectedSpecies.popularName}
+                  {specialistMode && (
+                    <>
+                      {' '}— <span className="italic">{selectedSpecies.scientificName}</span>
+                    </>
+                  )}
                 </h2>
                 <p className="text-xs text-[#5A635F]">
-                  Família {selectedSpecies.family} · {selectedSpecies.phytophysiognomy} · {selectedSpecies.distribution}
+                  {specialistMode
+                    ? `Família ${selectedSpecies.family} · ${selectedSpecies.phytophysiognomy} · ${selectedSpecies.distribution}`
+                    : `${selectedSpecies.biome === 'amazonia' ? 'Nativa da Amazônia' : 'Nativa do Cerrado'} · ${selectedSpecies.distribution}`}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                <ProvenancePill provenance={selectedSpecies.production.yieldPerHaKg.provenance} />
-                <EvidenceGradeBadge grade={selectedSpecies.production.yieldPerHaKg.evidenceGrade} />
-              </div>
+              {specialistMode && (
+                <div className="flex flex-wrap gap-1.5">
+                  <ProvenancePill provenance={selectedSpecies.production.yieldPerHaKg.provenance} />
+                  <EvidenceGradeBadge grade={selectedSpecies.production.yieldPerHaKg.evidenceGrade} />
+                </div>
+              )}
             </div>
 
-            {/* 4-Domain Grid: Physiology, Ecology, Production, Economics */}
+            {!specialistMode ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                <div className="rounded-md border border-[#EAE8DF] bg-[#FAF9F5] p-3.5 space-y-1">
+                  <span className="text-[11px] font-semibold text-[#456B4F] uppercase">Quando produz</span>
+                  <div className="text-base font-semibold text-[#123B30]">
+                    A partir do {selectedSpecies.growth.firstProductionYear.value}º ano
+                  </div>
+                  <p className="text-[#5A635F]">
+                    Produção adulta estabiliza por volta do {selectedSpecies.growth.maturationYears.value}º ano (~{selectedSpecies.production.yieldPerHaKg.value} kg/ha/ano).
+                  </p>
+                </div>
+                <div className="rounded-md border border-[#EAE8DF] bg-[#FAF9F5] p-3.5 space-y-1">
+                  <span className="text-[11px] font-semibold text-[#456B4F] uppercase">Custo & Venda Ref.</span>
+                  <div className="text-base font-semibold text-[#123B30] font-mono-tabular">
+                    R$ {selectedSpecies.economics.farmgatePricePerKgBrl.value.toFixed(2)}/kg
+                  </div>
+                  <p className="text-[#5A635F]">
+                    Implantação ref.: R$ {selectedSpecies.economics.capexPerHaBrl.value.toLocaleString('pt-BR')}/ha ({selectedSpecies.production.plantingDensityPerHa.value} mudas/ha).
+                  </p>
+                </div>
+                <div className="rounded-md border border-[#EAE8DF] bg-[#FAF9F5] p-3.5 space-y-1">
+                  <span className="text-[11px] font-semibold text-[#456B4F] uppercase">Clima & Água</span>
+                  <div className="text-base font-semibold text-[#123B30] capitalize">
+                    Seca: {selectedSpecies.physiology.droughtTolerance}
+                  </div>
+                  <p className="text-[#5A635F]">
+                    Tolerância a alagamento: <strong>{selectedSpecies.physiology.floodTolerance}</strong> · Chuva ideal {selectedSpecies.physiology.precipMinMm.value}–{selectedSpecies.physiology.precipMaxMm.value} mm.
+                  </p>
+                </div>
+                <div className="rounded-md border border-[#EAE8DF] bg-[#FAF9F5] p-3.5 space-y-1">
+                  <span className="text-[11px] font-semibold text-[#456B4F] uppercase">Uso em Consórcio (SAF)</span>
+                  <div className="text-base font-semibold text-[#123B30] capitalize">
+                    Sombra: {selectedSpecies.physiology.shadeTolerance}
+                  </div>
+                  <p className="text-[#5A635F]">
+                    Ocupa estrato <strong>{selectedSpecies.ecology.stratum}</strong> ({selectedSpecies.ecology.biodiversityNotes})
+                  </p>
+                </div>
+              </div>
+            ) : (
+            /* 4-Domain Grid: Physiology, Ecology, Production, Economics */
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-md border border-[#EAE8DF] bg-[#FAF9F5] p-4 space-y-2 text-xs">
                 <h3 className="font-semibold text-[#123B30] uppercase tracking-wider text-[11px]">
@@ -349,6 +421,7 @@ export default function BiologyLibraryModule({
                 </p>
               </div>
             </div>
+            )}
           </div>
 
           {/* Quantitative Growth Models Chart: Gompertz vs Chapman-Richards vs Logistic */}
@@ -356,13 +429,19 @@ export default function BiologyLibraryModule({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-[#123B30]">
-                  Curvas de Crescimento em Altura (m) — Comparação de Modelos Não Lineares
+                  {specialistMode
+                    ? 'Curvas de Crescimento em Altura (m) — Comparação de Modelos Não Lineares'
+                    : `Crescimento Estimado da Árvore ao Longo dos Anos — ${selectedSpecies.popularName}`}
                 </h3>
                 <p className="text-xs text-[#5A635F]">
-                  Gompertz, Chapman-Richards e Logístico parametrizados para {selectedSpecies.popularName} (0 a 25 anos).
+                  {specialistMode
+                    ? `Gompertz, Chapman-Richards e Logístico parametrizados para ${selectedSpecies.popularName} (0 a 25 anos).`
+                    : 'Altura média esperada em metros do plantio até a árvore adulta (0 a 25 anos).'}
                 </p>
               </div>
-              <ProvenancePill provenance="modelo" source="Modelos não lineares calibráveis por observações de parcelas permanentes" />
+              {specialistMode && (
+                <ProvenancePill provenance="modelo" source="Modelos não lineares calibráveis por observações de parcelas permanentes" />
+              )}
             </div>
 
             <div className="h-[240px] sm:h-[260px] min-w-0">
@@ -373,9 +452,20 @@ export default function BiologyLibraryModule({
                   <YAxis unit="m" tick={{ fontSize: 11 }} />
                   <Tooltip labelFormatter={(l) => `Idade: ${l} anos`} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Line type="monotone" dataKey="gompertzM" name="Gompertz (m)" stroke="#123B30" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="chapmanRichardsM" name="Chapman-Richards (m)" stroke="#456B4F" strokeWidth={2} strokeDasharray="5 3" dot={false} />
-                  <Line type="monotone" dataKey="logisticM" name="Logístico (m)" stroke="#B66B42" strokeWidth={2} strokeDasharray="2 2" dot={false} />
+                  <Line
+                    type="monotone"
+                    dataKey="gompertzM"
+                    name={specialistMode ? 'Gompertz (m)' : 'Altura Estimada (m)'}
+                    stroke="#123B30"
+                    strokeWidth={2.4}
+                    dot={false}
+                  />
+                  {specialistMode && (
+                    <>
+                      <Line type="monotone" dataKey="chapmanRichardsM" name="Chapman-Richards (m)" stroke="#456B4F" strokeWidth={2} strokeDasharray="5 3" dot={false} />
+                      <Line type="monotone" dataKey="logisticM" name="Logístico (m)" stroke="#B66B42" strokeWidth={2} strokeDasharray="2 2" dot={false} />
+                    </>
+                  )}
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -401,7 +491,7 @@ export default function BiologyLibraryModule({
       )}
 
       {/* SUBTAB 2: SCIENTIFIC LIBRARY (OPENALEX / CROSSREF / GOOGLE SCHOLAR / BIBTEX-RIS) */}
-      {activeSubTab === 'biblioteca' && (
+      {effectiveSubTab === 'biblioteca' && (
         <div className="space-y-5">
           <div className="nativa-panel p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -566,7 +656,7 @@ export default function BiologyLibraryModule({
       )}
 
       {/* SUBTAB 3: EVIDENCE EXTRACTION, DELTA%, LNRR, META-ANALYSIS & HUMAN GATE */}
-      {activeSubTab === 'extracao' && (
+      {effectiveSubTab === 'extracao' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <form onSubmit={handleSaveEvidence} className="nativa-panel p-5 lg:col-span-5 space-y-3">
             <div className="flex items-center justify-between">

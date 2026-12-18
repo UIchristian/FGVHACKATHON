@@ -24,6 +24,7 @@ interface ClimateModuleProps {
   loadingLive: boolean;
   liveNotice: string | null;
   specialistMode: boolean;
+  onEnableSpecialistMode?: () => void;
   onFetchLiveClimate: () => void;
   onChangeScenario: (next: ClimateStressScenario) => void;
 }
@@ -34,6 +35,7 @@ export default function ClimateModule({
   loadingLive,
   liveNotice,
   specialistMode,
+  onEnableSpecialistMode,
   onFetchLiveClimate,
   onChangeScenario,
 }: ClimateModuleProps) {
@@ -43,10 +45,14 @@ export default function ClimateModule({
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 3</span>
           <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
-            Inteligência Climática, Balanço Hídrico e Riscos
+            {specialistMode
+              ? 'Inteligência Climática, Balanço Hídrico e Riscos'
+              : 'Clima da Região & Melhores Meses para Plantar e Colher'}
           </h1>
           <p className="text-xs text-[#5A635F]">
-            Séries históricas de {climate.yearsAnalyzed} anos ({climate.periodStart}–{climate.periodEnd}), FAO-56 Penman-Monteith, SPI/SPEI, Mann-Kendall, Sen e cenários de estresse.
+            {specialistMode
+              ? `Séries históricas de ${climate.yearsAnalyzed} anos (${climate.periodStart}–${climate.periodEnd}), FAO-56 Penman-Monteith, SPI/SPEI, Mann-Kendall, Sen e cenários de estresse.`
+              : `Baseado nos últimos ${climate.yearsAnalyzed} anos de chuva e temperatura da sua região para planejar o plantio sem perder mudas.`}
           </p>
         </div>
 
@@ -77,19 +83,46 @@ export default function ClimateModule({
       </div>
 
       {/* Key Climate Metrics Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 text-xs">
-        <MetricBox label="Precipitação Anual" value={`${Math.round(climate.annualPrecipMeanMm)} mm`} sub={`CV ${(climate.annualPrecipCv * 100).toFixed(0)}%`} />
-        <MetricBox label="ET₀ FAO-56 Anual" value={`${Math.round(climate.annualEt0Mm)} mm`} sub={`Saldo: ${Math.round(climate.annualWaterBalanceMm)} mm`} />
-        <MetricBox label="Déficit Hídrico" value={`${Math.round(climate.annualWaterDeficitMm)} mm`} sub={`Meses secos: ${climate.avgDryMonthsPerYear}/ano`} alert={climate.annualWaterDeficitMm > 450} />
-        <MetricBox label="Temperatura Média" value={`${climate.tMeanC.toFixed(1)} °C`} sub={`Min ${climate.tMinC}° / Máx ${climate.tMaxC}° (Δ ${climate.thermalAmplitudeC}°)`} />
-        <MetricBox label="SPI / SPEI (Últ. Ano)" value={`${climate.spiLastYear} / ${climate.speiLastYear}`} sub="Índice padronizado" alert={climate.spiLastYear < -1 || climate.speiLastYear < -1} />
-        <MetricBox
-          label="Tendência Temp. (MK)"
-          value={climate.mannKendallTemp.trend === 'crescente' ? 'Crescente' : climate.mannKendallTemp.trend === 'decrescente' ? 'Decrescente' : 'Estável'}
-          sub={`Sen: ${climate.mannKendallTemp.senSlopePerYear > 0 ? '+' : ''}${climate.mannKendallTemp.senSlopePerYear} °C/ano (p=${climate.mannKendallTemp.pValue})`}
-          alert={climate.mannKendallTemp.trend === 'crescente'}
-        />
-      </div>
+      {!specialistMode ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 text-xs">
+          <MetricBox
+            label="Chuva Média no Ano"
+            value={`${Math.round(climate.annualPrecipMeanMm)} mm`}
+            sub="Volume anual histórico na região"
+          />
+          <MetricBox
+            label="Período Seco"
+            value={`${climate.avgDryMonthsPerYear} meses/ano`}
+            sub="Exige cobertura de solo e aceiros"
+            alert={climate.avgDryMonthsPerYear >= 4}
+          />
+          <MetricBox
+            label="Temperatura Local"
+            value={`${climate.tMeanC.toFixed(1)} °C`}
+            sub={`Mín ${climate.tMinC}°C a Máx ${climate.tMaxC}°C`}
+          />
+          <MetricBox
+            label="Frequência de Seca Forte"
+            value={`${climate.yearsExceedingDryThreshold} em ${climate.yearsAnalyzed} anos`}
+            sub="Anos que exigiram atenção redobrada"
+            alert={climate.yearsExceedingDryThreshold >= 6}
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 text-xs">
+          <MetricBox label="Precipitação Anual" value={`${Math.round(climate.annualPrecipMeanMm)} mm`} sub={`CV ${(climate.annualPrecipCv * 100).toFixed(0)}%`} />
+          <MetricBox label="ET₀ FAO-56 Anual" value={`${Math.round(climate.annualEt0Mm)} mm`} sub={`Saldo: ${Math.round(climate.annualWaterBalanceMm)} mm`} />
+          <MetricBox label="Déficit Hídrico" value={`${Math.round(climate.annualWaterDeficitMm)} mm`} sub={`Meses secos: ${climate.avgDryMonthsPerYear}/ano`} alert={climate.annualWaterDeficitMm > 450} />
+          <MetricBox label="Temperatura Média" value={`${climate.tMeanC.toFixed(1)} °C`} sub={`Min ${climate.tMinC}° / Máx ${climate.tMaxC}° (Δ ${climate.thermalAmplitudeC}°)`} />
+          <MetricBox label="SPI / SPEI (Últ. Ano)" value={`${climate.spiLastYear} / ${climate.speiLastYear}`} sub="Índice padronizado" alert={climate.spiLastYear < -1 || climate.speiLastYear < -1} />
+          <MetricBox
+            label="Tendência Temp. (MK)"
+            value={climate.mannKendallTemp.trend === 'crescente' ? 'Crescente' : climate.mannKendallTemp.trend === 'decrescente' ? 'Decrescente' : 'Estável'}
+            sub={`Sen: ${climate.mannKendallTemp.senSlopePerYear > 0 ? '+' : ''}${climate.mannKendallTemp.senSlopePerYear} °C/ano (p=${climate.mannKendallTemp.pValue})`}
+            alert={climate.mannKendallTemp.trend === 'crescente'}
+          />
+        </div>
+      )}
 
       {/* Interactive Stress Scenario Controls */}
       <div className="nativa-panel p-5 space-y-4">
@@ -124,6 +157,7 @@ export default function ClimateModule({
           ))}
         </div>
 
+        {specialistMode ? (
         <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-4 text-xs">
           <div>
             <label className="flex justify-between font-medium text-[#242E2B] mb-1">
@@ -219,14 +253,30 @@ export default function ClimateModule({
             </label>
           </div>
         </div>
+        ) : (
+          onEnableSpecialistMode && (
+            <div className="pt-1 text-xs text-[#5A635F]">
+              Quer calibrar sliders finos de ΔT (°C), variação percentual de chuva e persistência de seca?{' '}
+              <button
+                type="button"
+                onClick={onEnableSpecialistMode}
+                className="font-semibold text-[#123B30] underline hover:text-[#456B4F]"
+              >
+                Abrir parâmetros climáticos no Modo Especialista →
+              </button>
+            </div>
+          )
+        )}
       </div>
 
-      {/* Charts: Monthly Water Balance + 35-Year Historical Trend */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {/* Charts: Monthly Water Balance (+ 35-Year Historical Trend in Specialist Mode) */}
+      <div className={`grid grid-cols-1 gap-5 ${specialistMode ? 'lg:grid-cols-2' : ''}`}>
         <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
           <h3 className="text-sm font-semibold text-[#123B30] flex items-center gap-1.5">
             <CloudRain className="h-4 w-4 shrink-0 text-[#456B4F]" />
-            Balanço Hídrico Climatológico Mensal (Precipitação vs ET₀)
+            {specialistMode
+              ? 'Balanço Hídrico Climatológico Mensal (Precipitação vs ET₀)'
+              : 'Distribuição das Chuvas Mês a Mês na Região'}
           </h3>
           <div className="h-[240px] sm:h-[250px] min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -236,13 +286,16 @@ export default function ClimateModule({
                 <YAxis width={48} unit="mm" tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="precipMm" name="Precipitação (mm)" fill="#123B30" radius={[3, 3, 0, 0]} />
-                <Line type="monotone" dataKey="et0Mm" name="ET₀ FAO-56 (mm)" stroke="#B66B42" strokeWidth={2} />
+                <Bar dataKey="precipMm" name="Chuva Média (mm)" fill="#123B30" radius={[3, 3, 0, 0]} />
+                {specialistMode && (
+                  <Line type="monotone" dataKey="et0Mm" name="ET₀ FAO-56 (mm)" stroke="#B66B42" strokeWidth={2} />
+                )}
               </ComposedChart>
             </ResponsiveContainer>
           </div>
         </div>
 
+        {specialistMode && (
         <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
           <h3 className="text-sm font-semibold text-[#123B30] flex items-center gap-1.5">
             <Thermometer className="h-4 w-4 shrink-0 text-[#B66B42]" />
@@ -263,6 +316,7 @@ export default function ClimateModule({
             </ResponsiveContainer>
           </div>
         </div>
+        )}
       </div>
 
       {/* Visual 12-Month Operational Calendar (Jan - Dez) */}

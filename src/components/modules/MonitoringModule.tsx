@@ -19,6 +19,8 @@ import { Activity, History, Lock, Plus, ShieldCheck } from 'lucide-react';
 interface MonitoringModuleProps {
   project: NativaProject;
   speciesList: SpeciesRecord[];
+  specialistMode: boolean;
+  onEnableSpecialistMode?: () => void;
   onUpdatePlots: (plots: MonitoringPlot[]) => void;
   onRestoreVersion: (weights: Record<string, number>) => void;
 }
@@ -26,6 +28,8 @@ interface MonitoringModuleProps {
 export default function MonitoringModule({
   project,
   speciesList,
+  specialistMode,
+  onEnableSpecialistMode,
   onUpdatePlots,
   onRestoreVersion,
 }: MonitoringModuleProps) {
@@ -170,10 +174,14 @@ export default function MonitoringModule({
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 7</span>
           <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
-            Monitoramento Longitudinal, Parcelas Permanentes & Governança
+            {specialistMode
+              ? 'Monitoramento Longitudinal, Parcelas Permanentes & Governança'
+              : 'Acompanhamento do Crescimento das Árvores em Campo'}
           </h1>
           <p className="text-xs text-[#5A635F]">
-            Compare previsto vs observado, acompanhe sobrevivência (Kaplan-Meier), controle versões e respeite consentimento explícito LGPD.
+            {specialistMode
+              ? 'Compare previsto vs observado, acompanhe sobrevivência (Kaplan-Meier), controle versões e respeite consentimento explícito LGPD.'
+              : 'Anote a altura e quantas mudas seguem vivas a cada visita para acompanhar se a floresta está crescendo no ritmo esperado.'}
           </p>
         </div>
         <span className="inline-flex items-start sm:items-center gap-1.5 rounded border border-[#123B30]/30 bg-[#DCE9DC]/40 px-3 py-1.5 text-[11px] font-medium text-[#123B30]">
@@ -300,7 +308,7 @@ export default function MonitoringModule({
                       Erros de previsão alimentam validação periódica dos modelos Gompertz / Chapman-Richards / Kaplan-Meier.
                     </p>
                   </div>
-                  {fitMetrics && (
+                  {specialistMode && fitMetrics && (
                     <div className="flex flex-wrap gap-1.5 font-mono-tabular text-[11px]">
                       <span className="rounded bg-[#FAF9F5] border border-[#DFDDD3] px-2 py-0.5">RMSE: {fitMetrics.rmse}m</span>
                       <span className="rounded bg-[#FAF9F5] border border-[#DFDDD3] px-2 py-0.5">MAE: {fitMetrics.mae}m</span>
@@ -310,9 +318,11 @@ export default function MonitoringModule({
                 </div>
 
                 {comparisonData.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className={`grid grid-cols-1 gap-4 ${specialistMode ? 'md:grid-cols-2' : ''}`}>
                     <div className="space-y-1 min-w-0">
-                      <div className="text-[11px] font-medium text-[#5A635F]">Altura: Previsto (Gompertz) vs Observado (m)</div>
+                      <div className="text-[11px] font-medium text-[#5A635F]">
+                        {specialistMode ? 'Altura: Previsto (Gompertz) vs Observado (m)' : 'Altura Média das Árvores: Esperado vs Medido (m)'}
+                      </div>
                       <div className="h-[190px] min-w-0">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                           <LineChart data={comparisonData} margin={{ left: -12, right: 8 }}>
@@ -321,26 +331,28 @@ export default function MonitoringModule({
                             <YAxis width={38} unit="m" tick={{ fontSize: 10 }} />
                             <Tooltip />
                             <Legend wrapperStyle={{ fontSize: 10 }} />
-                            <Line type="monotone" dataKey="predictedHeightM" name="Previsto (m)" stroke="#456B4F" strokeDasharray="4 3" strokeWidth={2} />
-                            <Line type="monotone" dataKey="observedHeightM" name="Observado (m)" stroke="#123B30" strokeWidth={2.5} />
+                            <Line type="monotone" dataKey="predictedHeightM" name="Ritmo Esperado (m)" stroke="#456B4F" strokeDasharray="4 3" strokeWidth={2} />
+                            <Line type="monotone" dataKey="observedHeightM" name="Medido no Campo (m)" stroke="#123B30" strokeWidth={2.5} />
                           </LineChart>
                         </ResponsiveContainer>
                       </div>
                     </div>
-                    <div className="space-y-1 min-w-0">
-                      <div className="text-[11px] font-medium text-[#5A635F]">Curva de Sobrevivência Kaplan-Meier</div>
-                      <div className="h-[190px] min-w-0">
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                          <LineChart data={kaplanMeier} margin={{ left: -10, right: 8 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
-                            <XAxis dataKey="timeMonths" unit="m" tick={{ fontSize: 10 }} />
-                            <YAxis width={42} domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
-                            <Tooltip formatter={(v: unknown) => [`${Math.round(Number(v) * 100)}%`, 'Sobrevivência KM']} />
-                            <Line type="stepAfter" dataKey="survivalProb" name="Kaplan-Meier" stroke="#B66B42" strokeWidth={2.5} />
-                          </LineChart>
-                        </ResponsiveContainer>
+                    {specialistMode && (
+                      <div className="space-y-1 min-w-0">
+                        <div className="text-[11px] font-medium text-[#5A635F]">Curva de Sobrevivência Kaplan-Meier</div>
+                        <div className="h-[190px] min-w-0">
+                          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                            <LineChart data={kaplanMeier} margin={{ left: -10, right: 8 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
+                              <XAxis dataKey="timeMonths" unit="m" tick={{ fontSize: 10 }} />
+                              <YAxis width={42} domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
+                              <Tooltip formatter={(v: unknown) => [`${Math.round(Number(v) * 100)}%`, 'Sobrevivência KM']} />
+                              <Line type="stepAfter" dataKey="survivalProb" name="Kaplan-Meier" stroke="#B66B42" strokeWidth={2.5} />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-[#5A635F] italic">Registre a primeira medição abaixo para gerar o gráfico Previsto vs Observado.</p>
@@ -410,57 +422,72 @@ export default function MonitoringModule({
             </div>
           )}
 
-          {/* Version History & Audit Trail */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="nativa-panel p-4 space-y-2.5 text-xs">
-              <div className="flex items-center gap-1.5 font-semibold text-[#123B30]">
-                <History className="h-4 w-4 text-[#456B4F]" />
-                Histórico de Versões Salvas ({project.versions.length})
-              </div>
-              {project.versions.length > 0 ? (
-                <div className="divide-y divide-[#EFECE4] max-h-48 overflow-y-auto">
-                  {project.versions.map((v) => (
-                    <div key={v.id} className="py-2 flex items-center justify-between gap-2">
-                      <div>
-                        <div className="font-semibold text-[#242E2B]">{v.label}</div>
-                        <div className="text-[10px] text-[#5A635F]">
-                          VPL {formatBrl(v.npvBrl)} · Risco {v.lossFrequencyPct}% · {v.scenarioName}
+          {/* Version History & Audit Trail (Specialist Mode) */}
+          {specialistMode ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="nativa-panel p-4 space-y-2.5 text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-[#123B30]">
+                  <History className="h-4 w-4 text-[#456B4F]" />
+                  Histórico de Versões Salvas ({project.versions.length})
+                </div>
+                {project.versions.length > 0 ? (
+                  <div className="divide-y divide-[#EFECE4] max-h-48 overflow-y-auto">
+                    {project.versions.map((v) => (
+                      <div key={v.id} className="py-2 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-[#242E2B]">{v.label}</div>
+                          <div className="text-[10px] text-[#5A635F]">
+                            VPL {formatBrl(v.npvBrl)} · Risco {v.lossFrequencyPct}% · {v.scenarioName}
+                          </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => onRestoreVersion(v.weights)}
+                          className="rounded border border-[#123B30] px-2 py-0.5 text-[10px] font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
+                        >
+                          Carregar
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onRestoreVersion(v.weights)}
-                        className="rounded border border-[#123B30] px-2 py-0.5 text-[10px] font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
-                      >
-                        Carregar
-                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-[#5A635F]">
+                    Salve versões no Simulador de Portfólios para comparar decisões e auditar a evolução do projeto.
+                  </p>
+                )}
+              </div>
+
+              <div className="nativa-panel p-4 space-y-2.5 text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-[#123B30]">
+                  <ShieldCheck className="h-4 w-4 text-[#456B4F]" />
+                  Trilha de Auditoria e Rastreabilidade ({project.auditLog.length})
+                </div>
+                <div className="divide-y divide-[#EFECE4] max-h-48 overflow-y-auto text-[11px]">
+                  {project.auditLog.slice(0, 12).map((entry) => (
+                    <div key={entry.id} className="py-1.5">
+                      <span className="font-mono-tabular text-[10px] text-[#5A635F]">
+                        {new Date(entry.timestamp).toLocaleString('pt-BR')} · {entry.actor}
+                      </span>
+                      <div className="text-[#242E2B]">{entry.details}</div>
                     </div>
                   ))}
                 </div>
-              ) : (
-                <p className="text-[11px] text-[#5A635F]">
-                  Salve versões no Simulador de Portfólios para comparar decisões e auditar a evolução do projeto.
-                </p>
-              )}
-            </div>
-
-            <div className="nativa-panel p-4 space-y-2.5 text-xs">
-              <div className="flex items-center gap-1.5 font-semibold text-[#123B30]">
-                <ShieldCheck className="h-4 w-4 text-[#456B4F]" />
-                Trilha de Auditoria e Rastreabilidade ({project.auditLog.length})
-              </div>
-              <div className="divide-y divide-[#EFECE4] max-h-48 overflow-y-auto text-[11px]">
-                {project.auditLog.slice(0, 12).map((entry) => (
-                  <div key={entry.id} className="py-1.5">
-                    <span className="font-mono-tabular text-[10px] text-[#5A635F]">
-                      {new Date(entry.timestamp).toLocaleString('pt-BR')} · {entry.actor}
-                    </span>
-                    <div className="text-[#242E2B]">{entry.details}</div>
-                  </div>
-                ))}
               </div>
             </div>
-          </div>
+          ) : (
+            onEnableSpecialistMode && (
+              <div className="rounded-lg border border-[#DFDDD3] bg-[#FAF9F5] px-4 py-3 text-xs text-[#5A635F] flex flex-wrap items-center justify-between gap-2">
+                <span>Deseja ver métricas estatísticas de erro (RMSE, MAE, AIC), curva Kaplan-Meier e trilha de auditoria?</span>
+                <button
+                  type="button"
+                  onClick={onEnableSpecialistMode}
+                  className="font-semibold text-[#123B30] underline hover:text-[#456B4F]"
+                >
+                  Abrir no Modo Especialista →
+                </button>
+              </div>
+            )
+          )}
         </div>
       </div>
     </div>

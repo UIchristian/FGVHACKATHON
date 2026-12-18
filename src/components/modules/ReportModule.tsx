@@ -23,6 +23,8 @@ interface ReportModuleProps {
   simulation: PortfolioSimulationResult;
   speciesById: Record<string, SpeciesRecord>;
   evidenceRecords: EvidenceRecord[];
+  specialistMode: boolean;
+  onEnableSpecialistMode?: () => void;
   onUpdateBranding: (branding: NonNullable<NativaProject['consultancyBranding']>) => void;
 }
 
@@ -66,6 +68,8 @@ export default function ReportModule({
   simulation,
   speciesById,
   evidenceRecords,
+  specialistMode,
+  onEnableSpecialistMode,
   onUpdateBranding,
 }: ReportModuleProps) {
   const [exportMessage, setExportMessage] = useState<string | null>(null);
@@ -112,10 +116,14 @@ export default function ReportModule({
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 6</span>
           <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
-            Relatório Técnico Bioeconômico (PDF, Excel e CSV)
+            {specialistMode
+              ? 'Relatório Técnico Bioeconômico (PDF, Excel e CSV)'
+              : 'Resumo Executivo do Plantio (Pronto para PDF)'}
           </h1>
           <p className="text-xs text-[#5A635F]">
-            Entregável comercial em duas camadas (Executiva + Técnica de 31 seções) sincronizado em tempo real com todos os cálculos da simulação.
+            {specialistMode
+              ? 'Entregável comercial em duas camadas (Executiva + Técnica de 31 seções) sincronizado em tempo real com todos os cálculos da simulação.'
+              : 'Baixe o plano completo com o que plantar, quanto investir, calendário de chuvas e compradores em São Paulo.'}
           </p>
         </div>
 
@@ -126,24 +134,28 @@ export default function ReportModule({
             className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-[#123B30] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23]"
           >
             <Download className="h-3.5 w-3.5" />
-            Exportar PDF Profissional
+            {specialistMode ? 'Exportar PDF Profissional (31 Seções)' : 'Baixar Plano em PDF'}
           </button>
-          <button
-            type="button"
-            onClick={handleDownloadExcel}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            Excel (.xlsx)
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadCsv}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md border border-[#CFCBC0] bg-white px-3.5 py-2 text-xs font-semibold text-[#242E2B] hover:bg-[#F5F3EB]"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            CSV
-          </button>
+          {specialistMode && (
+            <>
+              <button
+                type="button"
+                onClick={handleDownloadExcel}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Excel (.xlsx)
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadCsv}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md border border-[#CFCBC0] bg-white px-3.5 py-2 text-xs font-semibold text-[#242E2B] hover:bg-[#F5F3EB]"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                CSV
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -153,47 +165,49 @@ export default function ReportModule({
         </div>
       )}
 
-      {/* Consultancy White-Label Branding */}
-      <div className="nativa-panel p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-[#123B30]">Personalização da Consultoria na Capa do Relatório</h2>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4 text-xs">
-          <div>
-            <label className="block text-[11px] text-[#5A635F] mb-1">Nome da Consultoria</label>
-            <input
-              className="nativa-input"
-              value={brand.companyName}
-              onChange={(e) => onUpdateBranding({ ...brand, companyName: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] text-[#5A635F] mb-1">Responsável Técnico</label>
-            <input
-              className="nativa-input"
-              value={brand.technicalLead}
-              onChange={(e) => onUpdateBranding({ ...brand, technicalLead: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] text-[#5A635F] mb-1">CREA / CRBio / Registro</label>
-            <input
-              className="nativa-input"
-              value={brand.creaOrCrBio}
-              onChange={(e) => onUpdateBranding({ ...brand, creaOrCrBio: e.target.value })}
-            />
-          </div>
-          <div className="flex items-end">
-            <label className="w-full inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]">
-              <ImagePlus className="h-3.5 w-3.5" />
-              {brand.logoDataUrl ? 'Trocar Logotipo (PNG/JPG)' : 'Carregar Logotipo'}
-              <input type="file" accept="image/png,image/jpeg" onChange={handleLogoUpload} className="hidden" />
-            </label>
+      {/* Consultancy White-Label Branding (Specialist Mode) */}
+      {specialistMode && (
+        <div className="nativa-panel p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-[#123B30]">Personalização da Consultoria na Capa do Relatório</h2>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4 text-xs">
+            <div>
+              <label className="block text-[11px] text-[#5A635F] mb-1">Nome da Consultoria</label>
+              <input
+                className="nativa-input"
+                value={brand.companyName}
+                onChange={(e) => onUpdateBranding({ ...brand, companyName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-[#5A635F] mb-1">Responsável Técnico</label>
+              <input
+                className="nativa-input"
+                value={brand.technicalLead}
+                onChange={(e) => onUpdateBranding({ ...brand, technicalLead: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-[#5A635F] mb-1">CREA / CRBio / Registro</label>
+              <input
+                className="nativa-input"
+                value={brand.creaOrCrBio}
+                onChange={(e) => onUpdateBranding({ ...brand, creaOrCrBio: e.target.value })}
+              />
+            </div>
+            <div className="flex items-end">
+              <label className="w-full inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]">
+                <ImagePlus className="h-3.5 w-3.5" />
+                {brand.logoDataUrl ? 'Trocar Logotipo (PNG/JPG)' : 'Carregar Logotipo'}
+                <input type="file" accept="image/png,image/jpeg" onChange={handleLogoUpload} className="hidden" />
+              </label>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Live Preview: Layer 1 Executive + Layer 2 Technical Structure */}
+      {/* Live Preview: Layer 1 Executive (+ Layer 2 Technical Structure in Specialist Mode) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="nativa-panel p-5 lg:col-span-7 space-y-4">
+        <div className={`nativa-panel p-5 space-y-4 ${specialistMode ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
           <div className="flex items-center justify-between border-b border-[#EAE8DF] pb-3">
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#456B4F]">Camada 1 — Produtor & Decisor</span>
@@ -251,24 +265,39 @@ export default function ReportModule({
           </div>
         </div>
 
-        <div className="nativa-panel p-5 lg:col-span-5 space-y-3">
-          <div className="flex items-center gap-2 border-b border-[#EAE8DF] pb-3">
-            <Layers className="h-4 w-4 text-[#456B4F]" />
-            <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#456B4F]">Camada 2 — Consultoria & Financiador</span>
-              <h2 className="text-sm font-semibold text-[#123B30]">Estrutura Técnica Completa (31 Seções no PDF)</h2>
+        {specialistMode && (
+          <div className="nativa-panel p-5 lg:col-span-5 space-y-3">
+            <div className="flex items-center gap-2 border-b border-[#EAE8DF] pb-3">
+              <Layers className="h-4 w-4 text-[#456B4F]" />
+              <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#456B4F]">Camada 2 — Consultoria & Financiador</span>
+                <h2 className="text-sm font-semibold text-[#123B30]">Estrutura Técnica Completa (31 Seções no PDF)</h2>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-1 max-h-[340px] overflow-y-auto pr-1 text-[11px] text-[#242E2B]">
+              {TECHNICAL_31_SECTIONS.map((sec) => (
+                <div key={sec} className="flex items-center justify-between rounded bg-[#FAF9F5] px-2.5 py-1.5 border border-[#EFECE4]">
+                  <span>{sec}</span>
+                  <span className="text-[10px] font-semibold text-[#456B4F]">Incluída</span>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-1 max-h-[340px] overflow-y-auto pr-1 text-[11px] text-[#242E2B]">
-            {TECHNICAL_31_SECTIONS.map((sec) => (
-              <div key={sec} className="flex items-center justify-between rounded bg-[#FAF9F5] px-2.5 py-1.5 border border-[#EFECE4]">
-                <span>{sec}</span>
-                <span className="text-[10px] font-semibold text-[#456B4F]">Incluída</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
+
+      {!specialistMode && onEnableSpecialistMode && (
+        <div className="rounded-lg border border-[#DFDDD3] bg-[#FAF9F5] px-4 py-3 text-xs text-[#5A635F] flex flex-wrap items-center justify-between gap-2">
+          <span>Precisa personalizar capa com logotipo/CREA da consultoria ou exportar planilhas Excel (.xlsx) e CSV?</span>
+          <button
+            type="button"
+            onClick={onEnableSpecialistMode}
+            className="font-semibold text-[#123B30] underline hover:text-[#456B4F]"
+          >
+            Habilitar no Modo Especialista →
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -38,6 +38,7 @@ interface PortfolioSimulatorModuleProps {
   simulation: PortfolioSimulationResult;
   speciesById: Record<string, SpeciesRecord>;
   specialistMode: boolean;
+  onEnableSpecialistMode?: () => void;
   onChangeConfig: (next: SimulationConfig) => void;
   onTriggerClimateCrisis: () => void;
   onResetReferenceScenario: () => void;
@@ -61,6 +62,7 @@ export default function PortfolioSimulatorModule({
   simulation,
   speciesById,
   specialistMode,
+  onEnableSpecialistMode,
   onChangeConfig,
   onTriggerClimateCrisis,
   onResetReferenceScenario,
@@ -99,10 +101,14 @@ export default function PortfolioSimulatorModule({
             Módulo 5 — Núcleo da Plataforma
           </span>
           <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
-            Simulador de Portfólios Florestais (Markowitz + Monte Carlo)
+            {specialistMode
+              ? 'Simulador de Portfólios Florestais (Markowitz + Monte Carlo)'
+              : 'Planejador Prático da Combinação de Árvores'}
           </h1>
           <p className="text-xs text-[#5A635F]">
-            Otimização multiobjetivo com matriz de covariância climática Σ, fronteira eficiente e {config.monteCarloRuns.toLocaleString('pt-BR')} trajetórias estocásticas reproduzíveis (semente {config.seed}).
+            {specialistMode
+              ? `Otimização multiobjetivo com matriz de covariância climática Σ, fronteira eficiente e ${config.monteCarloRuns.toLocaleString('pt-BR')} trajetórias estocásticas reproduzíveis (semente ${config.seed}).`
+              : 'Escolha seu objetivo principal e veja quanto plantar de cada espécie para equilibrar custo, renda e proteção contra secas.'}
           </p>
         </div>
 
@@ -126,28 +132,111 @@ export default function PortfolioSimulatorModule({
               Sair da Crise Climática
             </button>
           )}
-          <div className="flex items-center gap-1.5">
-            <input
-              value={snapshotLabel}
-              onChange={(e) => setSnapshotLabel(e.target.value)}
-              placeholder="Nome da versão..."
-              className="nativa-input flex-1 sm:w-40 text-xs py-1.5"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                onSaveSnapshot(snapshotLabel.trim() || `Cenário ${new Date().toLocaleTimeString('pt-BR')}`);
-                setSnapshotLabel('');
-              }}
-              className="shrink-0 rounded-md border border-[#123B30] bg-white px-3 py-2 sm:py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]"
-            >
-              Salvar Versão
-            </button>
-          </div>
+          {specialistMode && (
+            <div className="flex items-center gap-1.5">
+              <input
+                value={snapshotLabel}
+                onChange={(e) => setSnapshotLabel(e.target.value)}
+                placeholder="Nome da versão..."
+                className="nativa-input flex-1 sm:w-40 text-xs py-1.5"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveSnapshot(snapshotLabel.trim() || `Cenário ${new Date().toLocaleTimeString('pt-BR')}`);
+                  setSnapshotLabel('');
+                }}
+                className="shrink-0 rounded-md border border-[#123B30] bg-white px-3 py-2 sm:py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]"
+              >
+                Salvar Versão
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Control Panel */}
+      {/* Control Panel — Simplified (3 intuitive decisions) vs Specialist (Full 8-parameter Markowitz & Overrides) */}
+      {!specialistMode ? (
+        <div className="nativa-panel p-4 sm:p-5 space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 text-xs">
+            <div>
+              <label className="block text-[11px] font-semibold text-[#123B30] mb-1.5">
+                1. Como deseja plantar na área?
+              </label>
+              <div className="grid grid-cols-1 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => updateConfig('mode', 'territorial')}
+                  className={`rounded-md px-3 py-2 text-left font-medium border ${
+                    config.mode === 'territorial'
+                      ? 'border-[#123B30] bg-[#123B30] text-white'
+                      : 'border-[#CFCBC0] bg-white text-[#242E2B]'
+                  }`}
+                >
+                  Talhões separados por espécie
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateConfig('mode', 'saf_consorciado')}
+                  className={`rounded-md px-3 py-2 text-left font-medium border ${
+                    config.mode === 'saf_consorciado'
+                      ? 'border-[#123B30] bg-[#123B30] text-white'
+                      : 'border-[#CFCBC0] bg-white text-[#242E2B]'
+                  }`}
+                >
+                  Agrofloresta (SAF consorciado)
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#123B30] mb-1.5">
+                2. O que é mais importante para você?
+              </label>
+              <select
+                className="nativa-input"
+                value={config.objective}
+                onChange={(e) => updateConfig('objective', e.target.value as OptimizationObjective)}
+              >
+                <option value="equilibrio">Equilibrar renda e segurança</option>
+                <option value="max_retorno">Buscar o maior lucro total</option>
+                <option value="min_prejuizo">Ter o menor risco de prejuízo</option>
+                <option value="antecipar_receita">Começar a receber mais cedo</option>
+                <option value="min_capital">Gastar menos para implantar</option>
+                <option value="max_resiliencia">Maior resistência a secas e calor</option>
+                <option value="max_diversidade">Maior variedade de árvores</option>
+                <option value="min_risco">Menor oscilação de receita</option>
+              </select>
+            </div>
+
+            <div className="space-y-2.5">
+              <div>
+                <label className="flex justify-between text-[11px] font-semibold text-[#123B30] mb-1">
+                  <span>3. Tempo de planejamento</span>
+                  <span className="font-mono-tabular">{config.horizonYears} anos</span>
+                </label>
+                <input
+                  type="range"
+                  min={8}
+                  max={30}
+                  step={1}
+                  value={config.horizonYears}
+                  onChange={(e) => updateConfig('horizonYears', Number(e.target.value))}
+                  className="w-full accent-[#123B30]"
+                />
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-[#242E2B]">
+                <input
+                  type="checkbox"
+                  checked={config.includeProcessingValueAdd}
+                  onChange={(e) => updateConfig('includeProcessingValueAdd', e.target.checked)}
+                />
+                Considerar venda beneficiada (polpa/óleo/amêndoa)
+              </label>
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="nativa-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE8DF] pb-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#123B30]">
@@ -415,6 +504,7 @@ export default function PortfolioSimulatorModule({
           )}
         </div>
       </div>
+      )}
 
       {/* Infeasibility / Unviable Automatic Alternatives Panel */}
       {(!simulation.feasible || !financial.viable) && (
@@ -479,6 +569,109 @@ export default function PortfolioSimulatorModule({
         </div>
       )}
 
+      {/* Simplified Producer Summary vs Full Quantitative Suite (Frontier, Monte Carlo, Tornado, Cholesky, Stress) */}
+      {!specialistMode ? (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Simple Species Planting Plan */}
+            <div className="nativa-panel p-4 sm:p-5 lg:col-span-6 space-y-3">
+              <h2 className="text-sm font-semibold text-[#123B30]">
+                Quanto Plantar de Cada Espécie ({formatNumber(simulation.effectiveAreaHa, 1)} ha)
+              </h2>
+              <div className="space-y-3 text-xs">
+                {Object.entries(simulation.weights)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([spId, weight]) => {
+                    const sp = speciesById[spId];
+                    const ha = simulation.areaBySpeciesHa[spId] ?? 0;
+                    const pct = Math.round(weight * 100);
+                    const mudas = Math.round(
+                      ha *
+                        (sp?.production.plantingDensityPerHa.value ?? 200) *
+                        (config.mode === 'saf_consorciado' ? sp?.economics.safShadeCompatibilityFactor ?? 0.7 : 1)
+                    );
+                    return (
+                      <div key={spId} className="rounded-md border border-[#EAE8DF] bg-[#FAF9F5] p-3 space-y-1.5">
+                        <div className="flex items-center justify-between font-semibold text-[#123B30]">
+                          <span>{sp?.popularName ?? spId}</span>
+                          <span className="font-mono-tabular">{ha} ha ({pct}%)</span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-[#EAE8DF] overflow-hidden">
+                          <div className="h-full rounded-full bg-[#123B30]" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="flex flex-wrap justify-between text-[11px] text-[#5A635F]">
+                          <span>~{mudas.toLocaleString('pt-BR')} mudas estimadas</span>
+                          <span>1ª colheita: {sp?.growth.firstProductionYear.value}º ano</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+
+            {/* Simple 3-Scenario Financial Band */}
+            <div className="nativa-panel p-4 sm:p-5 lg:col-span-6 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold text-[#123B30]">
+                  Faixa de Resultado Esperado (Testado contra Secas e Oscilação de Preços)
+                </h2>
+                <p className="text-xs text-[#5A635F]">
+                  Em vez de prometer um único número fixo, mostramos como o plantio se comporta em anos ruins, normais e bons:
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="rounded-md border border-[#DFDDD3] bg-[#FAF9F5] p-3.5 space-y-1">
+                  <span className="text-[11px] font-medium text-[#5A635F]">Cenário Cauteloso (Clima/Preço ruim)</span>
+                  <div
+                    className={`font-mono-tabular text-base font-semibold ${
+                      monteCarlo.p10NpvBrl < 0 ? 'text-[#B66B42]' : 'text-[#123B30]'
+                    }`}
+                  >
+                    {formatBrl(monteCarlo.p10NpvBrl)}
+                  </div>
+                </div>
+                <div className="rounded-md border-2 border-[#123B30] bg-[#DCE9DC]/35 p-3.5 space-y-1">
+                  <span className="text-[11px] font-semibold text-[#123B30]">Resultado Mais Provável</span>
+                  <div className="font-mono-tabular text-base font-bold text-[#123B30]">
+                    {formatBrl(monteCarlo.p50NpvBrl)}
+                  </div>
+                </div>
+                <div className="rounded-md border border-[#DFDDD3] bg-[#FAF9F5] p-3.5 space-y-1">
+                  <span className="text-[11px] font-medium text-[#5A635F]">Cenário Favorável (Clima/Preço bom)</span>
+                  <div className="font-mono-tabular text-base font-semibold text-[#123B30]">
+                    {formatBrl(monteCarlo.p90NpvBrl)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[#EAE8DF] bg-[#FAF9F5] p-3 text-xs text-[#242E2B] space-y-1">
+                <p>
+                  <strong>Investimento inicial:</strong> {formatBrl(financial.initialInvestmentBrl)} ·{' '}
+                  <strong>Reserva recomendada p/ manutenção até a 1ª safra:</strong> {formatBrl(financial.workingCapitalNeededBrl)}
+                </p>
+                <p className="text-[#5A635F]">{simulation.recommendationSummary}</p>
+              </div>
+            </div>
+          </div>
+
+          {onEnableSpecialistMode && (
+            <div className="rounded-lg border border-[#123B30]/25 bg-[#DCE9DC]/35 px-4 py-3 text-xs text-[#123B30] flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong>Modo Especialista disponível:</strong> desbloqueia Fronteira Eficiente de Markowitz, Histograma Monte Carlo (VaR/CVaR 95%), Sensibilidade Tornado, Matriz de Correlação Climática e 9 Testes de Estresse.
+              </span>
+              <button
+                type="button"
+                onClick={onEnableSpecialistMode}
+                className="rounded-md bg-[#123B30] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0D2B23]"
+              >
+                Abrir Gráficos & Matrizes Avançadas →
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
       {/* Efficient Frontier + Monte Carlo Distribution */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
@@ -852,6 +1045,8 @@ export default function PortfolioSimulatorModule({
           </p>
         )}
       </MethodologyAccordion>
+      </>
+      )}
     </div>
   );
 }

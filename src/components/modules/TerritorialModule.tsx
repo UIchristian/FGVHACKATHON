@@ -23,6 +23,8 @@ const TerritorialMap = dynamic(() => import('@/components/TerritorialMap'), {
 interface TerritorialModuleProps {
   property: PropertyProfile;
   monitoringPlots: MonitoringPlot[];
+  specialistMode: boolean;
+  onEnableSpecialistMode?: () => void;
   onChangeProperty: (next: PropertyProfile) => void;
   onRefreshClimate: () => void;
 }
@@ -79,6 +81,8 @@ function parseSpatialFile(filename: string, text: string): { polygon: GeoJSONPol
 export default function TerritorialModule({
   property,
   monitoringPlots,
+  specialistMode,
+  onEnableSpecialistMode,
   onChangeProperty,
   onRefreshClimate,
 }: TerritorialModuleProps) {
@@ -184,8 +188,8 @@ export default function TerritorialModule({
         </button>
       </div>
 
-      {/* Pending Diagnostics Banner */}
-      {pendencies.length > 0 && (
+      {/* Pending Diagnostics Banner (Full lab audit list in Specialist Mode; friendly concise note in Simplified) */}
+      {pendencies.length > 0 && specialistMode && (
         <div className="rounded-lg border border-[#D5AC62] bg-[#FBF7EC] p-4 text-xs text-[#6B4E12]">
           <div className="flex items-center gap-2 font-semibold mb-1.5">
             <AlertCircle className="h-4 w-4 text-[#B66B42]" />
@@ -275,27 +279,31 @@ export default function TerritorialModule({
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Latitude</label>
-              <input
-                type="number"
-                step="0.0001"
-                className="nativa-input font-mono-tabular"
-                value={property.latitude}
-                onChange={(e) => updateField('latitude', Number(e.target.value))}
-              />
-            </div>
+            {specialistMode && (
+              <>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Latitude</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    className="nativa-input font-mono-tabular"
+                    value={property.latitude}
+                    onChange={(e) => updateField('latitude', Number(e.target.value))}
+                  />
+                </div>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Longitude</label>
-              <input
-                type="number"
-                step="0.0001"
-                className="nativa-input font-mono-tabular"
-                value={property.longitude}
-                onChange={(e) => updateField('longitude', Number(e.target.value))}
-              />
-            </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Longitude</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    className="nativa-input font-mono-tabular"
+                    value={property.longitude}
+                    onChange={(e) => updateField('longitude', Number(e.target.value))}
+                  />
+                </div>
+              </>
+            )}
 
             <div>
               <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Bioma</label>
@@ -374,27 +382,31 @@ export default function TerritorialModule({
               </select>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Dist. Beneficiadora (km)</label>
-              <input
-                type="number"
-                min={0}
-                className="nativa-input font-mono-tabular"
-                value={property.distanceProcessingKm}
-                onChange={(e) => updateField('distanceProcessingKm', Math.max(0, Number(e.target.value)))}
-              />
-            </div>
+            {specialistMode && (
+              <>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Dist. Beneficiadora (km)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    className="nativa-input font-mono-tabular"
+                    value={property.distanceProcessingKm}
+                    onChange={(e) => updateField('distanceProcessingKm', Math.max(0, Number(e.target.value)))}
+                  />
+                </div>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Dist. São Paulo (km)</label>
-              <input
-                type="number"
-                min={0}
-                className="nativa-input font-mono-tabular"
-                value={property.distanceSaoPauloKm}
-                onChange={(e) => updateField('distanceSaoPauloKm', Math.max(0, Number(e.target.value)))}
-              />
-            </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Dist. São Paulo (km)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    className="nativa-input font-mono-tabular"
+                    value={property.distanceSaoPauloKm}
+                    onChange={(e) => updateField('distanceSaoPauloKm', Math.max(0, Number(e.target.value)))}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -402,114 +414,134 @@ export default function TerritorialModule({
       {/* Edaphic + Environmental Characterization */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="nativa-panel p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#123B30]">Caracterização Edáfica (Solo)</h2>
-            <span className="text-[11px] text-[#5A635F]">Campos vazios geram pendência formal</span>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[#123B30]">
+              {specialistMode ? 'Caracterização Edáfica Laboratorial (Solo)' : 'Condição Básica do Solo'}
+            </h2>
+            <span className="text-[11px] text-[#5A635F]">
+              {specialistMode ? 'Campos vazios geram pendência formal' : 'Visão simplificada de campo'}
+            </span>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className={`grid gap-3 ${specialistMode ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
             <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Textura</label>
+              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Textura da Terra</label>
               <select
                 className="nativa-input"
                 value={property.soil.texture ?? 'franco'}
                 onChange={(e) => updateSoil('texture', e.target.value as PropertyProfile['soil']['texture'])}
               >
-                <option value="arenoso">Arenoso</option>
-                <option value="franco">Franco (Média)</option>
-                <option value="argiloso">Argiloso</option>
+                <option value="arenoso">Arenoso (terra leve)</option>
+                <option value="franco">Franco (terra mista / média)</option>
+                <option value="argiloso">Argiloso (barro firme)</option>
                 <option value="muito_argiloso">Muito Argiloso</option>
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Drenagem</label>
+              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Drenagem da Água</label>
               <select
                 className="nativa-input"
                 value={property.soil.drainage}
                 onChange={(e) => updateSoil('drainage', e.target.value as PropertyProfile['soil']['drainage'])}
               >
-                <option value="bem_drenado">Bem drenado</option>
+                <option value="bem_drenado">Bem drenado (não empoça)</option>
                 <option value="moderada">Moderada</option>
-                <option value="mal_drenado">Mal drenado</option>
+                <option value="mal_drenado">Mal drenado (empoça fácil)</option>
               </select>
             </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">pH (H₂O)</label>
-              <input
-                type="number"
-                step="0.1"
-                placeholder="Pendente"
-                className="nativa-input font-mono-tabular"
-                value={property.soil.ph ?? ''}
-                onChange={(e) => updateSoil('ph', e.target.value === '' ? null : Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Matéria Org. (%)</label>
-              <input
-                type="number"
-                step="0.1"
-                placeholder="Pendente"
-                className="nativa-input font-mono-tabular"
-                value={property.soil.organicMatterPct ?? ''}
-                onChange={(e) => updateSoil('organicMatterPct', e.target.value === '' ? null : Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">CTC (cmolc/dm³)</label>
-              <input
-                type="number"
-                step="0.1"
-                placeholder="Pendente"
-                className="nativa-input font-mono-tabular"
-                value={property.soil.ctcCmol ?? ''}
-                onChange={(e) => updateSoil('ctcCmol', e.target.value === '' ? null : Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">V% (Bases)</label>
-              <input
-                type="number"
-                step="1"
-                placeholder="Pendente"
-                className="nativa-input font-mono-tabular"
-                value={property.soil.baseSaturationPct ?? ''}
-                onChange={(e) => updateSoil('baseSaturationPct', e.target.value === '' ? null : Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Al³⁺ (cmolc/dm³)</label>
-              <input
-                type="number"
-                step="0.1"
-                placeholder="Pendente"
-                className="nativa-input font-mono-tabular"
-                value={property.soil.aluminumCmol ?? ''}
-                onChange={(e) => updateSoil('aluminumCmol', e.target.value === '' ? null : Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Fósforo P (mg/dm³)</label>
-              <input
-                type="number"
-                step="0.5"
-                placeholder="Pendente"
-                className="nativa-input font-mono-tabular"
-                value={property.soil.phosphorusMgDm3 ?? ''}
-                onChange={(e) => updateSoil('phosphorusMgDm3', e.target.value === '' ? null : Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Potássio K (mg/dm³)</label>
-              <input
-                type="number"
-                step="1"
-                placeholder="Pendente"
-                className="nativa-input font-mono-tabular"
-                value={property.soil.potassiumMgDm3 ?? ''}
-                onChange={(e) => updateSoil('potassiumMgDm3', e.target.value === '' ? null : Number(e.target.value))}
-              />
-            </div>
+            {specialistMode && (
+              <>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">pH (H₂O)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder="Pendente"
+                    className="nativa-input font-mono-tabular"
+                    value={property.soil.ph ?? ''}
+                    onChange={(e) => updateSoil('ph', e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Matéria Org. (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder="Pendente"
+                    className="nativa-input font-mono-tabular"
+                    value={property.soil.organicMatterPct ?? ''}
+                    onChange={(e) => updateSoil('organicMatterPct', e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">CTC (cmolc/dm³)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder="Pendente"
+                    className="nativa-input font-mono-tabular"
+                    value={property.soil.ctcCmol ?? ''}
+                    onChange={(e) => updateSoil('ctcCmol', e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">V% (Bases)</label>
+                  <input
+                    type="number"
+                    step="1"
+                    placeholder="Pendente"
+                    className="nativa-input font-mono-tabular"
+                    value={property.soil.baseSaturationPct ?? ''}
+                    onChange={(e) => updateSoil('baseSaturationPct', e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Al³⁺ (cmolc/dm³)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    placeholder="Pendente"
+                    className="nativa-input font-mono-tabular"
+                    value={property.soil.aluminumCmol ?? ''}
+                    onChange={(e) => updateSoil('aluminumCmol', e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Fósforo P (mg/dm³)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    placeholder="Pendente"
+                    className="nativa-input font-mono-tabular"
+                    value={property.soil.phosphorusMgDm3 ?? ''}
+                    onChange={(e) => updateSoil('phosphorusMgDm3', e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#5A635F] mb-1">Potássio K (mg/dm³)</label>
+                  <input
+                    type="number"
+                    step="1"
+                    placeholder="Pendente"
+                    className="nativa-input font-mono-tabular"
+                    value={property.soil.potassiumMgDm3 ?? ''}
+                    onChange={(e) => updateSoil('potassiumMgDm3', e.target.value === '' ? null : Number(e.target.value))}
+                  />
+                </div>
+              </>
+            )}
           </div>
+          {!specialistMode && onEnableSpecialistMode && (
+            <div className="rounded border border-[#EAE8DF] bg-[#FAF9F5] p-3 text-xs text-[#5A635F] flex flex-wrap items-center justify-between gap-2">
+              <span>Tem laudo químico de solo em mãos (pH, CTC, V%, P, K e Alumínio)?</span>
+              <button
+                type="button"
+                onClick={onEnableSpecialistMode}
+                className="font-semibold text-[#123B30] underline hover:text-[#456B4F]"
+              >
+                Preencher no Modo Especialista →
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="nativa-panel p-4 sm:p-5 space-y-3">

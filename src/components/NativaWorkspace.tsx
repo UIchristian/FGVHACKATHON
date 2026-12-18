@@ -672,6 +672,42 @@ export default function NativaWorkspace({
           </div>
         )}
 
+        {/* Active View Mode Banner (Makes Simplified vs Specialist unmistakable) */}
+        <div
+          className={`border-b px-3.5 py-2 sm:px-5 lg:px-7 text-xs transition-colors ${
+            specialistMode
+              ? 'border-[#123B30]/25 bg-[#123B30] text-white'
+              : 'border-[#DFDDD3] bg-[#DCE9DC]/45 text-[#123B30]'
+          }`}
+        >
+          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            {specialistMode ? (
+              <p className="text-[11px] sm:text-xs">
+                <strong className="text-[#D5AC62] uppercase tracking-wider mr-1.5">
+                  Modo Especialista Ativo:
+                </strong>
+                Camada quantitativa e científica completa liberada (Markowitz λ/Σ, Monte Carlo VaR/CVaR, FAO-56/SPI/Mann-Kendall, Gompertz/AIC, DerSimonian-Laird e trilha de auditoria).
+              </p>
+            ) : (
+              <p className="text-[11px] sm:text-xs">
+                <strong className="uppercase tracking-wider mr-1.5">
+                  Modo Simplificado Ativo:
+                </strong>
+                Visão direta para tomada de decisão (o que plantar, quanto investir, retorno esperado, cuidados no campo e compradores).
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => setSpecialistMode((prev) => !prev)}
+              className={`shrink-0 underline font-semibold text-[11px] ${
+                specialistMode ? 'text-[#D5AC62] hover:text-white' : 'text-[#123B30] hover:text-[#456B4F]'
+              }`}
+            >
+              {specialistMode ? 'Mudar para visão simplificada' : 'Ver equações e auditoria avançada →'}
+            </button>
+          </div>
+        </div>
+
         {/* Active Module Viewport */}
         <main className="flex-1 p-3.5 sm:p-5 lg:p-7 max-w-[1440px] w-full mx-auto min-w-0">
           {activeTab === 'dashboard' && (
@@ -681,6 +717,7 @@ export default function NativaWorkspace({
               simulation={simulation}
               speciesById={speciesById}
               specialistMode={specialistMode}
+              onToggleSpecialistMode={() => setSpecialistMode((prev) => !prev)}
               onNavigate={(tab) => setActiveTab(tab as ModuleTab)}
               onToggleFloodRegime={handleToggleFloodRegime}
               onTriggerClimateCrisis={handleTriggerClimateCrisis}
@@ -696,6 +733,8 @@ export default function NativaWorkspace({
             <TerritorialModule
               property={activeProject.property}
               monitoringPlots={activeProject.monitoringPlots}
+              specialistMode={specialistMode}
+              onEnableSpecialistMode={() => setSpecialistMode(true)}
               onChangeProperty={handleUpdateProperty}
               onRefreshClimate={handleFetchLiveClimate}
             />
@@ -706,6 +745,7 @@ export default function NativaWorkspace({
               speciesList={effectiveSpeciesList}
               evidenceRecords={evidenceRecords}
               specialistMode={specialistMode}
+              onEnableSpecialistMode={() => setSpecialistMode(true)}
               onAddEvidence={handleAddEvidence}
               onUpdateEvidenceStatus={handleUpdateEvidenceStatus}
             />
@@ -718,6 +758,7 @@ export default function NativaWorkspace({
               loadingLive={loadingClimate}
               liveNotice={climateNotice}
               specialistMode={specialistMode}
+              onEnableSpecialistMode={() => setSpecialistMode(true)}
               onFetchLiveClimate={handleFetchLiveClimate}
               onChangeScenario={(sc) =>
                 handleUpdateConfig({ ...activeProject.simulationConfig, climateScenario: sc })
@@ -730,6 +771,8 @@ export default function NativaWorkspace({
               property={activeProject.property}
               simulation={simulation}
               speciesList={effectiveSpeciesList}
+              specialistMode={specialistMode}
+              onEnableSpecialistMode={() => setSpecialistMode(true)}
             />
           )}
 
@@ -740,6 +783,7 @@ export default function NativaWorkspace({
               simulation={simulation}
               speciesById={speciesById}
               specialistMode={specialistMode}
+              onEnableSpecialistMode={() => setSpecialistMode(true)}
               onChangeConfig={handleUpdateConfig}
               onTriggerClimateCrisis={handleTriggerClimateCrisis}
               onResetReferenceScenario={handleResetReferenceScenario}
@@ -754,6 +798,8 @@ export default function NativaWorkspace({
               simulation={simulation}
               speciesById={speciesById}
               evidenceRecords={evidenceRecords}
+              specialistMode={specialistMode}
+              onEnableSpecialistMode={() => setSpecialistMode(true)}
               onUpdateBranding={(branding) =>
                 mutateActiveProject((p) => ({ ...p, consultancyBranding: branding }))
               }
@@ -764,6 +810,8 @@ export default function NativaWorkspace({
             <MonitoringModule
               project={activeProject}
               speciesList={effectiveSpeciesList}
+              specialistMode={specialistMode}
+              onEnableSpecialistMode={() => setSpecialistMode(true)}
               onUpdatePlots={(plots) =>
                 mutateActiveProject(
                   (p) => ({ ...p, monitoringPlots: plots }),
