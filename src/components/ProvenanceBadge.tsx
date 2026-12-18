@@ -51,16 +51,16 @@ export function MethodologyAccordion({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-[#123B30] hover:bg-[#F5F3EB]/60 transition-colors"
+        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs sm:text-sm font-semibold text-[#123B30] hover:bg-[#F5F3EB]/60 transition-colors"
       >
-        <span className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-[#456B4F]" />
-          {title}
+        <span className="flex items-center gap-2 min-w-0">
+          <BookOpen className="h-4 w-4 shrink-0 text-[#456B4F]" />
+          <span className="leading-snug">{title}</span>
         </span>
-        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        {open ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
       </button>
       {open && (
-        <div className="border-t border-[#DFDDD3] bg-[#FAF9F5] px-5 py-4 text-xs leading-relaxed text-[#242E2B] space-y-3">
+        <div className="border-t border-[#DFDDD3] bg-[#FAF9F5] px-4 sm:px-5 py-4 text-xs leading-relaxed text-[#242E2B] space-y-3 break-words overflow-x-auto">
           {children}
         </div>
       )}

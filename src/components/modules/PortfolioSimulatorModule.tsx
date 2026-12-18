@@ -93,12 +93,12 @@ export default function PortfolioSimulatorModule({
   return (
     <div className="space-y-6">
       {/* Header + Crisis Button */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">
             Módulo 5 — Núcleo da Plataforma
           </span>
-          <h1 className="font-serif-editorial text-2xl font-semibold text-[#123B30]">
+          <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
             Simulador de Portfólios Florestais (Markowitz + Monte Carlo)
           </h1>
           <p className="text-xs text-[#5A635F]">
@@ -106,12 +106,12 @@ export default function PortfolioSimulatorModule({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
           {!config.climateScenario.isCrisis ? (
             <button
               type="button"
               onClick={onTriggerClimateCrisis}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#B66B42] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#9D5935]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#B66B42] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#9D5935]"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
               Simular uma crise climática
@@ -120,18 +120,18 @@ export default function PortfolioSimulatorModule({
             <button
               type="button"
               onClick={onResetReferenceScenario}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-[#DCE9DC] px-3.5 py-2 text-xs font-semibold text-[#123B30]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-[#DCE9DC] px-3.5 py-2 text-xs font-semibold text-[#123B30]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Sair da Crise Climática
             </button>
           )}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <input
               value={snapshotLabel}
               onChange={(e) => setSnapshotLabel(e.target.value)}
               placeholder="Nome da versão..."
-              className="nativa-input w-36 text-xs py-1.5"
+              className="nativa-input flex-1 sm:w-40 text-xs py-1.5"
             />
             <button
               type="button"
@@ -139,7 +139,7 @@ export default function PortfolioSimulatorModule({
                 onSaveSnapshot(snapshotLabel.trim() || `Cenário ${new Date().toLocaleTimeString('pt-BR')}`);
                 setSnapshotLabel('');
               }}
-              className="rounded-md border border-[#123B30] bg-white px-3 py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]"
+              className="shrink-0 rounded-md border border-[#123B30] bg-white px-3 py-2 sm:py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]"
             >
               Salvar Versão
             </button>
@@ -481,20 +481,20 @@ export default function PortfolioSimulatorModule({
 
       {/* Efficient Frontier + Monte Carlo Distribution */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="nativa-panel p-5 space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#123B30]">Fronteira Eficiente de Portfólios (Risco × Retorno)</h2>
               <p className="text-xs text-[#5A635F]">
                 Clique em qualquer ponto da fronteira para inspecionar sua composição. Eixo X = σ(VPL), Eixo Y = E[VPL].
               </p>
             </div>
-            <Sparkles className="h-4 w-4 text-[#456B4F]" />
+            <Sparkles className="h-4 w-4 shrink-0 text-[#456B4F]" />
           </div>
 
-          <div className="h-[260px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart margin={{ top: 12, right: 16, bottom: 8, left: 10 }}>
+          <div className="h-[240px] sm:h-[260px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <ScatterChart margin={{ top: 12, right: 12, bottom: 8, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
                 <XAxis
                   type="number"
@@ -504,6 +504,7 @@ export default function PortfolioSimulatorModule({
                   tick={{ fontSize: 11 }}
                 />
                 <YAxis
+                  width={48}
                   type="number"
                   dataKey="expectedNpvBrl"
                   name="VPL Esperado"
@@ -538,8 +539,8 @@ export default function PortfolioSimulatorModule({
           )}
         </div>
 
-        <div className="nativa-panel p-5 space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
+          <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#123B30]">
                 Distribuição Probabilística do VPL ({monteCarlo.runs.toLocaleString('pt-BR')} Simulações)
@@ -552,12 +553,12 @@ export default function PortfolioSimulatorModule({
             <ProvenancePill provenance="modelo" compact />
           </div>
 
-          <div className="h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monteCarlo.histogram}>
+          <div className="h-[220px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <BarChart data={monteCarlo.histogram} margin={{ left: -12, right: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" vertical={false} />
                 <XAxis dataKey="binLabel" tick={{ fontSize: 10 }} />
-                <YAxis unit="%" tick={{ fontSize: 11 }} />
+                <YAxis width={42} unit="%" tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(val: unknown) => [`${val}% das trajetórias`, 'Frequência simulada']} />
                 <Bar dataKey="pct" radius={[3, 3, 0, 0]}>
                   {monteCarlo.histogram.map((bin, idx) => (
@@ -568,26 +569,26 @@ export default function PortfolioSimulatorModule({
             </ResponsiveContainer>
           </div>
 
-          <div className="grid grid-cols-5 gap-2 border-t border-[#EFECE4] pt-2.5 text-center font-mono-tabular text-[11px]">
-            <div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 border-t border-[#EFECE4] pt-2.5 text-center font-mono-tabular text-[11px]">
+            <div className="rounded bg-[#FAF9F5] sm:bg-transparent p-1.5 sm:p-0">
               <span className="block font-sans text-[10px] text-[#5A635F]">P5 (VaR 95%)</span>
               <strong className={monteCarlo.p5NpvBrl < 0 ? 'text-[#B66B42]' : 'text-[#123B30]'}>
                 {formatBrl(monteCarlo.p5NpvBrl, true)}
               </strong>
             </div>
-            <div>
+            <div className="rounded bg-[#FAF9F5] sm:bg-transparent p-1.5 sm:p-0">
               <span className="block font-sans text-[10px] text-[#5A635F]">P10</span>
               <strong>{formatBrl(monteCarlo.p10NpvBrl, true)}</strong>
             </div>
-            <div>
+            <div className="rounded bg-[#FAF9F5] sm:bg-transparent p-1.5 sm:p-0">
               <span className="block font-sans text-[10px] text-[#5A635F]">P50 (Mediana)</span>
               <strong className="text-[#123B30]">{formatBrl(monteCarlo.p50NpvBrl, true)}</strong>
             </div>
-            <div>
+            <div className="rounded bg-[#FAF9F5] sm:bg-transparent p-1.5 sm:p-0">
               <span className="block font-sans text-[10px] text-[#5A635F]">P90</span>
               <strong>{formatBrl(monteCarlo.p90NpvBrl, true)}</strong>
             </div>
-            <div>
+            <div className="col-span-2 sm:col-span-1 rounded bg-[#FAF9F5] sm:bg-transparent p-1.5 sm:p-0">
               <span className="block font-sans text-[10px] text-[#5A635F]">CVaR 95%</span>
               <strong className="text-[#B66B42]">{formatBrl(monteCarlo.cvar95Brl, true)}</strong>
             </div>
@@ -598,17 +599,17 @@ export default function PortfolioSimulatorModule({
 
       {/* Tornado Sensitivity + Correlation Matrix Heatmap */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="nativa-panel p-5 lg:col-span-7 space-y-3">
+        <div className="nativa-panel p-4 sm:p-5 lg:col-span-7 min-w-0 space-y-3">
           <h2 className="text-sm font-semibold text-[#123B30]">Análise de Sensibilidade Tornado (Impacto no VPL)</h2>
           <p className="text-xs text-[#5A635F]">
             Desvio no VPL a partir da variação isolada de cada parâmetro-chave (barras à esquerda: choque desfavorável; à direita: favorável).
           </p>
-          <div className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={tornadoChartData} layout="vertical" margin={{ left: 20, right: 20 }}>
+          <div className="h-[250px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <BarChart data={tornadoChartData} layout="vertical" margin={{ left: 4, right: 12 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" horizontal={false} />
-                <XAxis type="number" tickFormatter={(v) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="variable" width={165} tick={{ fontSize: 10.5 }} />
+                <XAxis type="number" tickFormatter={(v) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 10.5 }} />
+                <YAxis type="category" dataKey="variable" width={118} tick={{ fontSize: 10 }} />
                 <ReferenceLine x={0} stroke="#242E2B" />
                 <Tooltip formatter={(val: unknown) => [formatBrl(Number(val)), 'Variação no VPL']} />
                 <Bar dataKey="lowDelta" name="Choque Desfavorável" fill="#B66B42" radius={[3, 0, 0, 3]} />
@@ -618,13 +619,14 @@ export default function PortfolioSimulatorModule({
           </div>
         </div>
 
-        <div className="nativa-panel p-5 lg:col-span-5 space-y-3 overflow-x-auto">
+        <div className="nativa-panel p-4 sm:p-5 lg:col-span-5 min-w-0 space-y-3">
           <h2 className="text-sm font-semibold text-[#123B30]">Matriz de Correlação Climática & Biológica</h2>
           <p className="text-xs text-[#5A635F]">
             Preserva exposição compartilhada das espécies aos mesmos eventos climáticos (nunca assume independência).
           </p>
           {covarianceMatrix.labels.length > 0 ? (
-            <table className="w-full text-center font-mono-tabular text-[11px] border-collapse">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[280px] text-center font-mono-tabular text-[11px] border-collapse">
               <thead>
                 <tr>
                   <th className="p-1 text-left font-sans text-[#5A635F]" />
@@ -660,6 +662,7 @@ export default function PortfolioSimulatorModule({
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <p className="text-xs text-[#5A635F]">Sem matriz disponível.</p>
           )}
@@ -667,11 +670,17 @@ export default function PortfolioSimulatorModule({
       </div>
 
       {/* Species Eligibility & Discards Table */}
-      <div className="nativa-panel p-5 space-y-3 overflow-x-auto">
-        <h2 className="text-sm font-semibold text-[#123B30]">
-          Elegibilidade Fisiológica, Alocação Ótima e Espécies Descartadas
-        </h2>
-        <table className="w-full min-w-[780px] text-xs border-collapse">
+      <div className="nativa-panel p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[#123B30]">
+            Elegibilidade Fisiológica, Alocação Ótima e Espécies Descartadas
+          </h2>
+          <span className="md:hidden text-[11px] font-medium text-[#456B4F]">
+            Deslize para detalhes →
+          </span>
+        </div>
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[760px] text-xs border-collapse">
           <thead>
             <tr className="border-b border-[#DFDDD3] text-left text-[11px] text-[#5A635F]">
               <th className="py-2 pr-3">Espécie</th>
@@ -734,13 +743,15 @@ export default function PortfolioSimulatorModule({
               })}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Stress Tests & Legal Land-Use Comparison */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="nativa-panel p-5 space-y-3 overflow-x-auto">
+        <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
           <h2 className="text-sm font-semibold text-[#123B30]">Testes de Estresse Comparativos (9 Cenários)</h2>
-          <table className="w-full text-xs border-collapse">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#DFDDD3] text-left text-[11px] text-[#5A635F]">
                 <th className="py-1.5 pr-2">Cenário</th>
@@ -769,16 +780,18 @@ export default function PortfolioSimulatorModule({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
-        <div className="nativa-panel p-5 space-y-3 overflow-x-auto">
+        <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
           <h2 className="text-sm font-semibold text-[#123B30]">
             Comparação Econômica & Legal de Alternativas de Uso do Solo
           </h2>
           <p className="text-xs text-[#5A635F]">
             Usos legalmente proibidos pela Lei nº 12.651/2012 (ex.: pastagem em APP/RL) são bloqueados na comparação financeira.
           </p>
-          <table className="w-full text-xs border-collapse">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[440px] text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#DFDDD3] text-left text-[11px] text-[#5A635F]">
                 <th className="py-1.5 pr-2">Sistema</th>
@@ -815,6 +828,7 @@ export default function PortfolioSimulatorModule({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
 

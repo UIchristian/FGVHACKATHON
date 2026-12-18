@@ -193,10 +193,10 @@ export default function BiologyLibraryModule({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 2</span>
-          <h1 className="font-serif-editorial text-2xl font-semibold text-[#123B30]">
+          <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
             Inteligência Biológica & Biblioteca Científica
           </h1>
           <p className="text-xs text-[#5A635F]">
@@ -204,7 +204,7 @@ export default function BiologyLibraryModule({
           </p>
         </div>
 
-        <div className="flex rounded-md border border-[#DFDDD3] bg-white p-0.5 text-xs">
+        <div className="grid grid-cols-1 sm:flex rounded-md border border-[#DFDDD3] bg-white p-1 sm:p-0.5 gap-1 sm:gap-0 text-xs">
           {[
             { id: 'especies', label: 'Base das 10 Espécies' },
             { id: 'biblioteca', label: 'Biblioteca Científica' },
@@ -365,8 +365,8 @@ export default function BiologyLibraryModule({
               <ProvenancePill provenance="modelo" source="Modelos não lineares calibráveis por observações de parcelas permanentes" />
             </div>
 
-            <div className="h-[260px]">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-[240px] sm:h-[260px] min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <LineChart data={growthData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
                   <XAxis dataKey="year" tickFormatter={(v) => `Ano ${v}`} tick={{ fontSize: 11 }} />
@@ -588,7 +588,7 @@ export default function BiologyLibraryModule({
                   placeholder="Ex.: Produtividade de Euterpe oleracea sob manejo..."
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[11px] text-[#5A635F] mb-1">Autores</label>
                   <input className="nativa-input" value={evAuthors} onChange={(e) => setEvAuthors(e.target.value)} />
@@ -598,12 +598,12 @@ export default function BiologyLibraryModule({
                   <div className="flex gap-1.5">
                     <input
                       type="number"
-                      className="nativa-input w-20 font-mono-tabular"
+                      className="nativa-input w-24 shrink-0 font-mono-tabular"
                       value={evYear}
                       onChange={(e) => setEvYear(Number(e.target.value))}
                     />
                     <input
-                      className="nativa-input font-mono-tabular"
+                      className="nativa-input min-w-0 font-mono-tabular"
                       value={evDoi}
                       onChange={(e) => setEvDoi(e.target.value)}
                       placeholder="DOI (opcional)"
@@ -612,7 +612,7 @@ export default function BiologyLibraryModule({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[11px] text-[#5A635F] mb-1">Variável Dependente (Modelo)</label>
                   <select
@@ -630,14 +630,14 @@ export default function BiologyLibraryModule({
                 <div>
                   <label className="block text-[11px] text-[#5A635F] mb-1">Estágio / Classificação</label>
                   <div className="flex gap-1.5">
-                    <select className="nativa-input" value={evStage} onChange={(e) => setEvStage(e.target.value as PlantStage)}>
+                    <select className="nativa-input min-w-0" value={evStage} onChange={(e) => setEvStage(e.target.value as PlantStage)}>
                       <option value="saf">SAF</option>
                       <option value="muda">Muda</option>
                       <option value="adulta">Adulta</option>
                       <option value="extrativismo">Extrativismo</option>
                       <option value="monocultura">Monocultura</option>
                     </select>
-                    <select className="nativa-input w-20" value={evGrade} onChange={(e) => setEvGrade(e.target.value as EvidenceGrade)}>
+                    <select className="nativa-input w-24 shrink-0" value={evGrade} onChange={(e) => setEvGrade(e.target.value as EvidenceGrade)}>
                       <option value="A">Grau A</option>
                       <option value="B">Grau B</option>
                       <option value="C">Grau C</option>
@@ -846,9 +846,9 @@ export default function BiologyLibraryModule({
 
 function Row({ label, val }: { label: string; val: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-[#EAE8DF]/70 pb-1">
-      <span className="text-[#5A635F] shrink-0">{label}</span>
-      <span className="text-right font-medium text-[#242E2B]">{val}</span>
+    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 border-b border-[#EAE8DF]/70 pb-1.5 sm:pb-1">
+      <span className="text-[#5A635F] sm:shrink-0">{label}</span>
+      <span className="sm:text-right font-medium text-[#242E2B] break-words">{val}</span>
     </div>
   );
 }

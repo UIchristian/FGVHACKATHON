@@ -87,10 +87,10 @@ export default function DashboardModule({
   return (
     <div className="space-y-6">
       {/* Executive Header Strip & 60-Second Demo Controls */}
-      <div className="nativa-panel p-5">
+      <div className="nativa-panel p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-1.5 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-1.5 max-w-3xl min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="rounded bg-[#123B30] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">
                 {property.biome === 'amazonia' ? 'Bioma Amazônia' : 'Bioma Cerrado'}
               </span>
@@ -107,19 +107,19 @@ export default function DashboardModule({
                 />
               )}
             </div>
-            <h1 className="font-serif-editorial text-2xl font-semibold tracking-tight text-[#123B30]">
+            <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold tracking-tight text-[#123B30] break-words">
               {property.name}
             </h1>
-            <p className="text-sm text-[#4B5551]">
+            <p className="text-xs sm:text-sm text-[#4B5551]">
               Simule o futuro econômico de uma floresta antes de plantar a primeira muda — integrando biologia, clima, risco financeiro e mercado em São Paulo.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onSwitchDemoProject('demo-amazonia-abaetetuba')}
-              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-md border px-3 py-2 sm:py-1.5 text-xs font-medium transition-colors ${
                 project.id === 'demo-amazonia-abaetetuba'
                   ? 'border-[#123B30] bg-[#123B30] text-white'
                   : 'border-[#CFCBC0] bg-white text-[#242E2B] hover:bg-[#F5F3EB]'
@@ -130,7 +130,7 @@ export default function DashboardModule({
             <button
               type="button"
               onClick={() => onSwitchDemoProject('demo-cerrado-df')}
-              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-md border px-3 py-2 sm:py-1.5 text-xs font-medium transition-colors ${
                 project.id === 'demo-cerrado-df'
                   ? 'border-[#123B30] bg-[#123B30] text-white'
                   : 'border-[#CFCBC0] bg-white text-[#242E2B] hover:bg-[#F5F3EB]'
@@ -142,16 +142,16 @@ export default function DashboardModule({
               <button
                 type="button"
                 onClick={onTriggerClimateCrisis}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#B66B42] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#9D5935] transition-colors"
+                className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md bg-[#B66B42] px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white hover:bg-[#9D5935] transition-colors"
               >
-                <AlertTriangle className="h-3.5 w-3.5" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 Simular uma crise climática
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onResetReferenceScenario}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-[#DCE9DC] px-3.5 py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#CDE0CD]"
+                className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-[#DCE9DC] px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#CDE0CD]"
               >
                 Restaurar cenário de referência
               </button>
@@ -167,12 +167,14 @@ export default function DashboardModule({
               <button
                 type="button"
                 onClick={onToggleFloodRegime}
-                className="inline-flex items-center gap-1.5 rounded border border-[#123B30]/30 bg-[#F5F3EB] px-2.5 py-1 font-medium text-[#123B30] hover:bg-[#DCE9DC]/60"
+                className="inline-flex items-center gap-1.5 rounded border border-[#123B30]/30 bg-[#F5F3EB] px-2.5 py-1.5 text-left leading-snug font-medium text-[#123B30] hover:bg-[#DCE9DC]/60"
               >
-                <Droplets className="h-3.5 w-3.5 text-[#456B4F]" />
-                {property.environment.floodRegime === 'terra_firme'
-                  ? 'Terra Firme (clique para alternar para Várzea / Inundação Periódica)'
-                  : 'Várzea / Inundação Periódica (clique para alternar para Terra Firme)'}
+                <Droplets className="h-3.5 w-3.5 shrink-0 text-[#456B4F]" />
+                <span>
+                  {property.environment.floodRegime === 'terra_firme'
+                    ? 'Terra Firme (toque p/ alternar p/ Várzea)'
+                    : 'Várzea / Inundação Periódica (toque p/ Terra Firme)'}
+                </span>
               </button>
               <span className="text-[#5A635F]">
                 Alterar a hidrologia recalcula imediatamente elegibilidade e composição de espécies.
@@ -296,18 +298,18 @@ export default function DashboardModule({
             </div>
             <p className="text-sm leading-relaxed text-[#242E2B]">{simulation.recommendationSummary}</p>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap shrink-0 gap-2">
             <button
               type="button"
               onClick={() => onNavigate('simulador')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#123B30] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23]"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md bg-[#123B30] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23]"
             >
               Otimizar Portfólio <ArrowRight className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => onNavigate('relatorio')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]"
             >
               Gerar Relatório PDF
             </button>
@@ -317,25 +319,25 @@ export default function DashboardModule({
 
       {/* Two Core Visuals: Species Allocation + Cumulative Cash Flow */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="nativa-panel p-5 lg:col-span-5 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="nativa-panel p-4 sm:p-5 lg:col-span-5 min-w-0 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#123B30]">Espécies Recomendadas (% da Área)</h2>
               <p className="text-xs text-[#5A635F]">
                 Diversidade funcional: {simulation.functionalDiversityScore}/100 · Soma exata = {formatNumber(simulation.effectiveAreaHa, 1)} ha
               </p>
             </div>
-            <Sprout className="h-4 w-4 text-[#456B4F]" />
+            <Sprout className="h-4 w-4 shrink-0 text-[#456B4F]" />
           </div>
 
           {allocationData.length > 0 ? (
             <>
-              <div className="h-[200px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={allocationData} layout="vertical" margin={{ left: 10, right: 20, top: 4, bottom: 4 }}>
+              <div className="h-[200px] min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <BarChart data={allocationData} layout="vertical" margin={{ left: 4, right: 16, top: 4, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" horizontal={false} />
                     <XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11 }} />
-                    <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: '#242E2B' }} />
+                    <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 11, fill: '#242E2B' }} />
                     <Tooltip
                       formatter={(val: unknown, _name, item) => [
                         `${val}% (${item?.payload?.ha ?? 0} ha)`,
@@ -354,12 +356,12 @@ export default function DashboardModule({
                 {allocationData.map((row) => {
                   const el = simulation.eligibility.find((e) => e.speciesId === row.id);
                   return (
-                    <div key={row.id} className="flex items-center justify-between py-2">
-                      <div>
+                    <div key={row.id} className="flex flex-wrap items-center justify-between gap-1.5 py-2">
+                      <div className="min-w-0">
                         <span className="font-medium text-[#242E2B]">{row.name}</span>{' '}
                         <span className="italic text-[#5A635F]">{row.scientific}</span>
                       </div>
-                      <div className="flex items-center gap-2 font-mono-tabular">
+                      <div className="flex items-center gap-2 font-mono-tabular shrink-0">
                         <span>{row.ha} ha ({row.pct}%)</span>
                         {el && <EvidenceGradeBadge grade={el.evidenceGrade} />}
                       </div>
@@ -375,8 +377,8 @@ export default function DashboardModule({
           )}
         </div>
 
-        <div className="nativa-panel p-5 lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="nativa-panel p-4 sm:p-5 lg:col-span-7 min-w-0 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#123B30]">
                 Fluxo de Caixa Acumulado ({simulationConfig.useNominalValues ? 'Valores Nominais' : 'Valores Reais'})
@@ -386,15 +388,15 @@ export default function DashboardModule({
                 {financial.discountedPaybackYears ? `${financial.discountedPaybackYears} anos` : 'Fora do horizonte'}
               </p>
             </div>
-            <TrendingUp className="h-4 w-4 text-[#456B4F]" />
+            <TrendingUp className="h-4 w-4 shrink-0 text-[#456B4F]" />
           </div>
 
-          <div className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={financial.cashFlows} margin={{ top: 10, right: 14, left: 10, bottom: 0 }}>
+          <div className="h-[240px] sm:h-[250px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <AreaChart data={financial.cashFlows} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
                 <XAxis dataKey="year" tickFormatter={(v) => `A${v}`} tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={(v) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 11 }} />
+                <YAxis width={46} tickFormatter={(v) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 11 }} />
                 <Tooltip
                   formatter={(v: unknown, name: string) => [
                     formatBrl(Number(v)),
@@ -423,7 +425,7 @@ export default function DashboardModule({
           </div>
 
           {specialistMode && (
-            <div className="grid grid-cols-3 gap-3 border-t border-[#EFECE4] pt-3 text-xs font-mono-tabular">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 border-t border-[#EFECE4] pt-3 text-xs font-mono-tabular">
               <div>
                 <span className="text-[#5A635F] block font-sans">VaR 95% (P5)</span>
                 <strong className={monteCarlo.var95Brl < 0 ? 'text-[#B66B42]' : 'text-[#123B30]'}>
@@ -455,7 +457,7 @@ export default function DashboardModule({
             <Flame className="h-4 w-4 text-[#B66B42]" />
           </div>
           <p className="text-xs leading-relaxed text-[#242E2B]">{climate.plainLanguageSummary}</p>
-          <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
             <div className="rounded bg-[#FAF9F5] border border-[#EAE8DF] p-2.5">
               <span className="text-[11px] text-[#5A635F] block">Precipitação Média</span>
               <strong className="font-mono-tabular text-[#123B30]">{Math.round(climate.annualPrecipMeanMm)} mm/ano</strong>
@@ -543,19 +545,19 @@ function KpiCard({
   provenance: 'observado' | 'literatura' | 'modelo' | 'usuario' | 'hipotetico' | 'demonstrativo';
 }) {
   return (
-    <div className="nativa-panel p-3.5 flex flex-col justify-between gap-1.5">
-      <div className="flex items-center justify-between gap-1">
-        <span className="text-[11px] font-medium text-[#5A635F] truncate">{label}</span>
+    <div className="nativa-panel p-3 sm:p-3.5 flex flex-col justify-between gap-1.5 min-w-0">
+      <div className="flex items-start justify-between gap-1.5">
+        <span className="text-[11px] font-medium text-[#5A635F] leading-tight">{label}</span>
         <ProvenancePill provenance={provenance} compact />
       </div>
       <div
-        className={`font-mono-tabular text-lg font-semibold tracking-tight ${
+        className={`font-mono-tabular text-base sm:text-lg font-semibold tracking-tight break-words ${
           alert ? 'text-[#B66B42]' : positive ? 'text-[#123B30]' : 'text-[#242E2B]'
         }`}
       >
         {value}
       </div>
-      <div className="text-[11px] text-[#5A635F] leading-snug">{sub}</div>
+      <div className="text-[11px] text-[#5A635F] leading-snug break-words">{sub}</div>
     </div>
   );
 }

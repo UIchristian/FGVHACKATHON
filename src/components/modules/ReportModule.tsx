@@ -111,7 +111,7 @@ export default function ReportModule({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 6</span>
-          <h1 className="font-serif-editorial text-2xl font-semibold text-[#123B30]">
+          <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
             Relatório Técnico Bioeconômico (PDF, Excel e CSV)
           </h1>
           <p className="text-xs text-[#5A635F]">
@@ -123,7 +123,7 @@ export default function ReportModule({
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#123B30] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-[#123B30] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23]"
           >
             <Download className="h-3.5 w-3.5" />
             Exportar PDF Profissional
@@ -131,7 +131,7 @@ export default function ReportModule({
           <button
             type="button"
             onClick={handleDownloadExcel}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Excel (.xlsx)
@@ -139,7 +139,7 @@ export default function ReportModule({
           <button
             type="button"
             onClick={handleDownloadCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#CFCBC0] bg-white px-3.5 py-2 text-xs font-semibold text-[#242E2B] hover:bg-[#F5F3EB]"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md border border-[#CFCBC0] bg-white px-3.5 py-2 text-xs font-semibold text-[#242E2B] hover:bg-[#F5F3EB]"
           >
             <FileText className="h-3.5 w-3.5" />
             CSV

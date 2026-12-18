@@ -442,11 +442,31 @@ export default function NativaWorkspace({
     setTimeout(() => setSaveToast(null), 3000);
   }
 
+  const activeNavItem = NAV_ITEMS.find((item) => item.id === activeTab) ?? NAV_ITEMS[0];
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F5F3EB] text-[#242E2B]">
+      {/* Mobile Sidebar Backdrop Overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Institutional Left Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform bg-[#123B30] text-white transition-transform lg:static lg:translate-x-0 flex flex-col ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:w-64 transform bg-[#123B30] text-white shadow-xl lg:shadow-none transition-transform duration-200 ease-out lg:static lg:translate-x-0 flex flex-col ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -545,69 +565,115 @@ export default function NativaWorkspace({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Clean Institutional Top Bar */}
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#DFDDD3] bg-white/95 backdrop-blur px-4 py-2.5 lg:px-7">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded border border-[#DFDDD3] p-1.5 text-[#123B30]"
-              aria-label="Abrir menu"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-            <div className="text-xs text-[#5A635F] hidden sm:block">
-              Fluxo: <span className="text-[#123B30] font-medium">Propriedade → Biologia → Clima → Mercado SP → Portfólio → PDF → Monitoramento</span>
+        <header className="sticky top-0 z-30 border-b border-[#DFDDD3] bg-white/95 backdrop-blur">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 lg:px-7">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#DFDDD3] text-[#123B30] hover:bg-[#F5F3EB]"
+                aria-label="Abrir menu"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+
+              {/* Mobile Brand & Active Module Indicator */}
+              <div className="lg:hidden min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-block h-2 w-2 shrink-0 rounded-xs bg-[#D5AC62]" />
+                  <span className="font-serif-editorial text-base font-semibold leading-none text-[#123B30]">
+                    NATIVA
+                  </span>
+                  <span className="text-[10px] text-[#5A635F] truncate">
+                    · {activeNavItem.moduleTag}
+                  </span>
+                </div>
+                <div className="text-[11px] font-medium text-[#242E2B] truncate max-w-[175px] sm:max-w-xs">
+                  {activeNavItem.label}
+                </div>
+              </div>
+
+              <div className="text-xs text-[#5A635F] hidden lg:block">
+                Fluxo: <span className="text-[#123B30] font-medium">Propriedade → Biologia → Clima → Mercado SP → Portfólio → PDF → Monitoramento</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              {isOffline && (
+                <span className="inline-flex items-center gap-1 rounded bg-[#F8EBE4] px-2 py-1 text-[11px] font-medium text-[#B66B42]">
+                  <WifiOff className="h-3 w-3" />
+                  <span className="hidden sm:inline">Modo offline</span>
+                </span>
+              )}
+
+              {/* Progressive Disclosure Toggle: Simplified vs Specialist */}
+              <div className="flex rounded-md border border-[#DFDDD3] bg-[#F5F3EB] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setSpecialistMode(false)}
+                  className={`rounded px-2 sm:px-2.5 py-1 font-medium transition-colors ${
+                    !specialistMode ? 'bg-white text-[#123B30] shadow-xs' : 'text-[#5A635F]'
+                  }`}
+                >
+                  <span className="sm:hidden">Simples</span>
+                  <span className="hidden sm:inline">Modo Simplificado</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSpecialistMode(true)}
+                  className={`rounded px-2 sm:px-2.5 py-1 font-medium transition-colors ${
+                    specialistMode ? 'bg-[#123B30] text-white' : 'text-[#5A635F]'
+                  }`}
+                >
+                  <span className="sm:hidden">Especialista</span>
+                  <span className="hidden sm:inline">Modo Especialista</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void persistProject(activeProject)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-white px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
+                aria-label="Salvar projeto"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span className="hidden xs:inline sm:inline">Salvar</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {isOffline && (
-              <span className="inline-flex items-center gap-1 rounded bg-[#F8EBE4] px-2 py-1 text-[11px] font-medium text-[#B66B42]">
-                <WifiOff className="h-3 w-3" /> Modo offline
-              </span>
-            )}
-
-            {/* Progressive Disclosure Toggle: Simplified vs Specialist */}
-            <div className="flex rounded-md border border-[#DFDDD3] bg-[#F5F3EB] p-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => setSpecialistMode(false)}
-                className={`rounded px-2.5 py-1 font-medium transition-colors ${
-                  !specialistMode ? 'bg-white text-[#123B30] shadow-xs' : 'text-[#5A635F]'
-                }`}
-              >
-                Modo Simplificado
-              </button>
-              <button
-                type="button"
-                onClick={() => setSpecialistMode(true)}
-                className={`rounded px-2.5 py-1 font-medium transition-colors ${
-                  specialistMode ? 'bg-[#123B30] text-white' : 'text-[#5A635F]'
-                }`}
-              >
-                Modo Especialista
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void persistProject(activeProject)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3 py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#DCE9DC]/40"
-            >
-              <Save className="h-3.5 w-3.5" />
-              Salvar
-            </button>
+          {/* Mobile & Tablet Thumb-Friendly Module Switcher Strip */}
+          <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-[#EFECE4] bg-[#FAF9F5] px-3.5 py-2">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-[#123B30] text-white shadow-xs'
+                      : 'border border-[#DFDDD3] bg-white text-[#242E2B] hover:bg-[#F5F3EB]'
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${active ? 'text-[#D5AC62]' : 'text-[#456B4F]'}`} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </header>
 
         {saveToast && (
-          <div className="bg-[#123B30] px-6 py-2 text-xs text-white text-center font-medium">
+          <div className="bg-[#123B30] px-4 sm:px-6 py-2 text-xs text-white text-center font-medium">
             {saveToast}
           </div>
         )}
 
         {/* Active Module Viewport */}
-        <main className="flex-1 p-4 lg:p-7 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-5 lg:p-7 max-w-[1440px] w-full mx-auto min-w-0">
           {activeTab === 'dashboard' && (
             <DashboardModule
               project={activeProject}

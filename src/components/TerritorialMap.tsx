@@ -37,7 +37,7 @@ export default function TerritorialMap({
   monitoringPlots = [],
   onSelectCoordinate,
   onUpdatePolygon,
-  heightClass = 'h-[340px]',
+  heightClass = 'h-[260px] sm:h-[340px]',
 }: TerritorialMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<import('leaflet').Map | null>(null);
@@ -68,6 +68,14 @@ export default function TerritorialMap({
       mapRef.current = map;
       layerGroupRef.current = group;
 
+      const ro =
+        typeof ResizeObserver !== 'undefined' && containerRef.current
+          ? new ResizeObserver(() => {
+              map.invalidateSize();
+            })
+          : null;
+      if (ro && containerRef.current) ro.observe(containerRef.current);
+
       map.on('click', (e: import('leaflet').LeafletMouseEvent) => {
         const lat = Number(e.latlng.lat.toFixed(5));
         const lng = Number(e.latlng.lng.toFixed(5));
@@ -77,10 +85,18 @@ export default function TerritorialMap({
           onSelectCoordinate?.(lat, lng);
         }
       });
+
+      return () => {
+        ro?.disconnect();
+      };
     }
-    initMap();
+    let cleanupObserver: (() => void) | undefined;
+    void initMap().then((fn) => {
+      cleanupObserver = fn;
+    });
     return () => {
       active = false;
+      cleanupObserver?.();
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;

@@ -75,10 +75,10 @@ export default function MarketPolicyModule({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 4</span>
-          <h1 className="font-serif-editorial text-2xl font-semibold text-[#123B30]">
+          <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
             Inteligência de Mercado (São Paulo), Políticas Públicas & Negócio B2B
           </h1>
           <p className="text-xs text-[#5A635F]">
@@ -86,7 +86,7 @@ export default function MarketPolicyModule({
           </p>
         </div>
 
-        <div className="flex flex-wrap rounded-md border border-[#DFDDD3] bg-white p-0.5 text-xs">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap rounded-md border border-[#DFDDD3] bg-white p-1 sm:p-0.5 gap-1 sm:gap-0 text-xs">
           {[
             { id: 'sp_mercado', label: 'Mercado & Compradores SP' },
             { id: 'coletivo', label: 'Comercialização Coletiva' },
@@ -97,7 +97,7 @@ export default function MarketPolicyModule({
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id as typeof subTab)}
-              className={`rounded px-3 py-1.5 font-medium ${
+              className={`rounded px-2.5 sm:px-3 py-1.5 font-medium leading-tight ${
                 subTab === t.id ? 'bg-[#123B30] text-white' : 'text-[#242E2B] hover:bg-[#F5F3EB]'
               }`}
             >
@@ -129,8 +129,8 @@ export default function MarketPolicyModule({
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Price Evolution Chart separating Farmgate vs SP Wholesale vs Retail */}
-            <div className="nativa-panel p-5 lg:col-span-7 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+            <div className="nativa-panel p-4 sm:p-5 lg:col-span-7 min-w-0 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-[#123B30]">
                     Preços Referenciais: Produtor vs Atacado SP vs Varejo ({activeSpecies.popularName})
@@ -142,8 +142,8 @@ export default function MarketPolicyModule({
                 <ProvenancePill provenance="demonstrativo" source="Série ilustrativa calibrável via IBGE/CONAB/CEAGESP" />
               </div>
 
-              <div className="h-[240px]">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="h-[240px] min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <LineChart data={marketIntel.priceSeriesAnnual}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
                     <XAxis dataKey="year" tick={{ fontSize: 11 }} />
@@ -258,7 +258,7 @@ export default function MarketPolicyModule({
             <p className="text-[#5A635F]">
               Agrupe produtores dispersos para atingir lote mínimo de compradores paulistas, diluir frete e elevar o ganho por família.
             </p>
-            <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div>
                 <label className="block text-[11px] text-[#5A635F] mb-1">Produtores no Arranjo</label>
                 <input type="number" min={1} className="nativa-input font-mono-tabular" value={producersCount} onChange={(e) => setProducersCount(Math.max(1, Number(e.target.value)))} />
@@ -291,7 +291,7 @@ export default function MarketPolicyModule({
               <h3 className="text-sm font-semibold text-[#123B30]">Resultado do Lote Consolidado</h3>
               <ProvenancePill provenance="modelo" />
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 font-mono-tabular">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono-tabular">
               <div className="rounded border border-[#EAE8DF] bg-[#FAF9F5] p-3">
                 <span className="block font-sans text-[11px] text-[#5A635F]">Volume Consolidado</span>
                 <strong className="text-lg text-[#123B30]">{(totalLotKg / 1000).toFixed(1)} ton</strong>
@@ -386,7 +386,7 @@ export default function MarketPolicyModule({
               <p className="text-[#5A635F]">
                 Todos os preços e economias abaixo são <strong>hipóteses de validação comercial</strong> (produto piloto inicial: estudo bioeconômico a R$ 900/projeto).
               </p>
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-[11px] text-[#5A635F] mb-1">Horas técnicas economizadas</label>
                   <input type="number" min={0} className="nativa-input font-mono-tabular" value={hoursSavedPerProject} onChange={(e) => setHoursSavedPerProject(Number(e.target.value))} />
@@ -403,7 +403,7 @@ export default function MarketPolicyModule({
                   <label className="block text-[11px] text-[#5A635F] mb-1">Hipótese preço NATIVA (R$)</label>
                   <input type="number" min={0} step={50} className="nativa-input font-mono-tabular" value={pilotPriceBrl} onChange={(e) => setPilotPriceBrl(Number(e.target.value))} />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-[11px] text-[#5A635F] mb-1">Custo variável de entrega NATIVA (R$/estudo)</label>
                   <input type="number" min={0} step={20} className="nativa-input font-mono-tabular" value={nativaVariableCostBrl} onChange={(e) => setNativaVariableCostBrl(Number(e.target.value))} />
                 </div>
@@ -443,11 +443,17 @@ export default function MarketPolicyModule({
           </div>
 
           {/* Verifiable Competitive Comparison Matrix */}
-          <div className="nativa-panel p-5 space-y-3 overflow-x-auto">
-            <h2 className="text-sm font-semibold text-[#123B30]">
-              Matriz Comparativa de Diferencial Competitivo (Informações Verificáveis)
-            </h2>
-            <table className="w-full min-w-[820px] text-xs border-collapse">
+          <div className="nativa-panel p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[#123B30]">
+                Matriz Comparativa de Diferencial Competitivo (Informações Verificáveis)
+              </h2>
+              <span className="md:hidden text-[11px] font-medium text-[#456B4F]">
+                Deslize para comparar →
+              </span>
+            </div>
+            <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+              <table className="w-full min-w-[820px] text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#DFDDD3] text-left text-[11px] text-[#5A635F]">
                   <th className="py-2 pr-3">Ferramenta / Abordagem</th>
@@ -473,6 +479,7 @@ export default function MarketPolicyModule({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}

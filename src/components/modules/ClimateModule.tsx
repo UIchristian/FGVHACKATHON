@@ -42,7 +42,7 @@ export default function ClimateModule({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 3</span>
-          <h1 className="font-serif-editorial text-2xl font-semibold text-[#123B30]">
+          <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
             Inteligência Climática, Balanço Hídrico e Riscos
           </h1>
           <p className="text-xs text-[#5A635F]">
@@ -54,7 +54,7 @@ export default function ClimateModule({
           type="button"
           disabled={loadingLive}
           onClick={onFetchLiveClimate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#123B30] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23] disabled:opacity-50"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-[#123B30] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23] disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loadingLive ? 'animate-spin' : ''}`} />
           {loadingLive ? 'Consultando NASA POWER...' : 'Consultar NASA POWER ao vivo'}
@@ -223,17 +223,17 @@ export default function ClimateModule({
 
       {/* Charts: Monthly Water Balance + 35-Year Historical Trend */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="nativa-panel p-5 space-y-3">
+        <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
           <h3 className="text-sm font-semibold text-[#123B30] flex items-center gap-1.5">
-            <CloudRain className="h-4 w-4 text-[#456B4F]" />
+            <CloudRain className="h-4 w-4 shrink-0 text-[#456B4F]" />
             Balanço Hídrico Climatológico Mensal (Precipitação vs ET₀)
           </h3>
-          <div className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={climate.monthly}>
+          <div className="h-[240px] sm:h-[250px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <ComposedChart data={climate.monthly} margin={{ left: -8, right: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis unit="mm" tick={{ fontSize: 11 }} />
+                <YAxis width={48} unit="mm" tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="precipMm" name="Precipitação (mm)" fill="#123B30" radius={[3, 3, 0, 0]} />
@@ -243,18 +243,18 @@ export default function ClimateModule({
           </div>
         </div>
 
-        <div className="nativa-panel p-5 space-y-3">
+        <div className="nativa-panel p-4 sm:p-5 min-w-0 space-y-3">
           <h3 className="text-sm font-semibold text-[#123B30] flex items-center gap-1.5">
-            <Thermometer className="h-4 w-4 text-[#B66B42]" />
+            <Thermometer className="h-4 w-4 shrink-0 text-[#B66B42]" />
             Série Histórica Interanual ({climate.periodStart}–{climate.periodEnd})
           </h3>
-          <div className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={climate.annualSeries}>
+          <div className="h-[240px] sm:h-[250px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <LineChart data={climate.annualSeries} margin={{ left: -8, right: -8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                <YAxis yAxisId="left" unit="mm" tick={{ fontSize: 11 }} />
-                <YAxis yAxisId="right" orientation="right" unit="°C" tick={{ fontSize: 11 }} />
+                <YAxis yAxisId="left" width={52} unit="mm" tick={{ fontSize: 10.5 }} />
+                <YAxis yAxisId="right" width={42} orientation="right" unit="°C" tick={{ fontSize: 10.5 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line yAxisId="left" type="monotone" dataKey="precipMm" name="Chuva Anual (mm)" stroke="#456B4F" strokeWidth={1.8} dot={false} />
@@ -266,17 +266,23 @@ export default function ClimateModule({
       </div>
 
       {/* Visual 12-Month Operational Calendar (Jan - Dez) */}
-      <div className="nativa-panel p-5 space-y-4 overflow-x-auto">
-        <div>
-          <h2 className="text-sm font-semibold text-[#123B30]">
-            Calendário Operacional e Fenológico (Janeiro a Dezembro)
-          </h2>
-          <p className="text-xs text-[#5A635F]">
-            Janelas de implantação, atenção hídrica, exposição histórica ao fogo, risco de excesso de água, floração e colheita das espécies do bioma.
-          </p>
+      <div className="nativa-panel p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-[#123B30]">
+              Calendário Operacional e Fenológico (Janeiro a Dezembro)
+            </h2>
+            <p className="text-xs text-[#5A635F]">
+              Janelas de implantação, atenção hídrica, exposição histórica ao fogo, risco de excesso de água, floração e colheita das espécies do bioma.
+            </p>
+          </div>
+          <span className="md:hidden text-[11px] font-medium text-[#456B4F]">
+            Deslize a tabela p/ ver Jan–Dez →
+          </span>
         </div>
 
-        <table className="w-full min-w-[760px] border-collapse text-[11px]">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[720px] border-collapse text-[11px]">
           <thead>
             <tr className="border-b border-[#DFDDD3] text-[#5A635F]">
               <th className="py-2 pr-3 text-left font-semibold">Indicador / Operação</th>
@@ -373,9 +379,10 @@ export default function ClimateModule({
                   {m.harvestSpecies.length > 0 ? m.harvestSpecies.map((n) => n.slice(0, 3)).join(', ') : '—'}
                 </td>
               ))}
-            </tr>
-          </tbody>
-        </table>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Temporal Horizons + Fire/Flood Scientific Disclaimers */}

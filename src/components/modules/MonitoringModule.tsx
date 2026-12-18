@@ -169,25 +169,25 @@ export default function MonitoringModule({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#456B4F]">Módulo 7</span>
-          <h1 className="font-serif-editorial text-2xl font-semibold text-[#123B30]">
+          <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#123B30]">
             Monitoramento Longitudinal, Parcelas Permanentes & Governança
           </h1>
           <p className="text-xs text-[#5A635F]">
             Compare previsto vs observado, acompanhe sobrevivência (Kaplan-Meier), controle versões e respeite consentimento explícito LGPD.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded border border-[#123B30]/30 bg-[#DCE9DC]/40 px-3 py-1.5 text-[11px] font-medium text-[#123B30]">
-          <Lock className="h-3.5 w-3.5" />
-          LGPD: dados privados por padrão (compartilhamento científico exige opt-in)
+        <span className="inline-flex items-start sm:items-center gap-1.5 rounded border border-[#123B30]/30 bg-[#DCE9DC]/40 px-3 py-1.5 text-[11px] font-medium text-[#123B30]">
+          <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0" />
+          <span>LGPD: dados privados por padrão (compartilhamento científico exige opt-in)</span>
         </span>
       </div>
 
       {/* Permanent Plots List + Add Plot Form */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="nativa-panel p-5 lg:col-span-5 space-y-4">
+        <div className="nativa-panel p-4 sm:p-5 lg:col-span-5 min-w-0 space-y-4">
           <h2 className="text-sm font-semibold text-[#123B30]">Cadastrar Nova Parcela Permanente</h2>
           <form onSubmit={handleCreatePlot} className="space-y-2.5 text-xs">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] text-[#5A635F] mb-1">Código da Parcela</label>
                 <input
@@ -286,14 +286,14 @@ export default function MonitoringModule({
         </div>
 
         {/* Predicted vs Observed Diagnostics + Add Measurement */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="lg:col-span-7 min-w-0 space-y-5">
           {activePlot ? (
             <>
-              <div className="nativa-panel p-5 space-y-4">
+              <div className="nativa-panel p-4 sm:p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-[#123B30] flex items-center gap-1.5">
-                      <Activity className="h-4 w-4 text-[#456B4F]" />
+                      <Activity className="h-4 w-4 shrink-0 text-[#456B4F]" />
                       Previsto vs Observado — Parcela {activePlot.code} ({activeSpecies?.popularName})
                     </h2>
                     <p className="text-xs text-[#5A635F]">
@@ -301,7 +301,7 @@ export default function MonitoringModule({
                     </p>
                   </div>
                   {fitMetrics && (
-                    <div className="flex gap-2 font-mono-tabular text-[11px]">
+                    <div className="flex flex-wrap gap-1.5 font-mono-tabular text-[11px]">
                       <span className="rounded bg-[#FAF9F5] border border-[#DFDDD3] px-2 py-0.5">RMSE: {fitMetrics.rmse}m</span>
                       <span className="rounded bg-[#FAF9F5] border border-[#DFDDD3] px-2 py-0.5">MAE: {fitMetrics.mae}m</span>
                       <span className="rounded bg-[#FAF9F5] border border-[#DFDDD3] px-2 py-0.5">AIC: {fitMetrics.aic}</span>
@@ -311,31 +311,35 @@ export default function MonitoringModule({
 
                 {comparisonData.length > 0 ? (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="h-[200px]">
-                      <div className="text-[11px] font-medium text-[#5A635F] mb-1">Altura: Previsto (Gompertz) vs Observado (m)</div>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={comparisonData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
-                          <XAxis dataKey="ageMonths" unit="m" tick={{ fontSize: 10 }} />
-                          <YAxis unit="m" tick={{ fontSize: 10 }} />
-                          <Tooltip />
-                          <Legend wrapperStyle={{ fontSize: 10 }} />
-                          <Line type="monotone" dataKey="predictedHeightM" name="Previsto (m)" stroke="#456B4F" strokeDasharray="4 3" strokeWidth={2} />
-                          <Line type="monotone" dataKey="observedHeightM" name="Observado (m)" stroke="#123B30" strokeWidth={2.5} />
-                        </LineChart>
-                      </ResponsiveContainer>
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-[11px] font-medium text-[#5A635F]">Altura: Previsto (Gompertz) vs Observado (m)</div>
+                      <div className="h-[190px] min-w-0">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                          <LineChart data={comparisonData} margin={{ left: -12, right: 8 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
+                            <XAxis dataKey="ageMonths" unit="m" tick={{ fontSize: 10 }} />
+                            <YAxis width={38} unit="m" tick={{ fontSize: 10 }} />
+                            <Tooltip />
+                            <Legend wrapperStyle={{ fontSize: 10 }} />
+                            <Line type="monotone" dataKey="predictedHeightM" name="Previsto (m)" stroke="#456B4F" strokeDasharray="4 3" strokeWidth={2} />
+                            <Line type="monotone" dataKey="observedHeightM" name="Observado (m)" stroke="#123B30" strokeWidth={2.5} />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
                     </div>
-                    <div className="h-[200px]">
-                      <div className="text-[11px] font-medium text-[#5A635F] mb-1">Curva de Sobrevivência Kaplan-Meier</div>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={kaplanMeier}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
-                          <XAxis dataKey="timeMonths" unit="m" tick={{ fontSize: 10 }} />
-                          <YAxis domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
-                          <Tooltip formatter={(v: unknown) => [`${Math.round(Number(v) * 100)}%`, 'Sobrevivência KM']} />
-                          <Line type="stepAfter" dataKey="survivalProb" name="Kaplan-Meier" stroke="#B66B42" strokeWidth={2.5} />
-                        </LineChart>
-                      </ResponsiveContainer>
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-[11px] font-medium text-[#5A635F]">Curva de Sobrevivência Kaplan-Meier</div>
+                      <div className="h-[190px] min-w-0">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                          <LineChart data={kaplanMeier} margin={{ left: -10, right: 8 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
+                            <XAxis dataKey="timeMonths" unit="m" tick={{ fontSize: 10 }} />
+                            <YAxis width={42} domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
+                            <Tooltip formatter={(v: unknown) => [`${Math.round(Number(v) * 100)}%`, 'Sobrevivência KM']} />
+                            <Line type="stepAfter" dataKey="survivalProb" name="Kaplan-Meier" stroke="#B66B42" strokeWidth={2.5} />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -383,7 +387,7 @@ export default function MonitoringModule({
                       <input type="number" min={0} className="nativa-input font-mono-tabular py-1" value={mRevBrl} onChange={(e) => setMRevBrl(Number(e.target.value))} />
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       className="nativa-input py-1"
                       value={mNotes}
@@ -392,7 +396,7 @@ export default function MonitoringModule({
                     />
                     <button
                       type="submit"
-                      className="shrink-0 rounded-md bg-[#123B30] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0D2B23]"
+                      className="w-full sm:w-auto shrink-0 rounded-md bg-[#123B30] px-4 py-2 sm:py-1.5 text-xs font-semibold text-white hover:bg-[#0D2B23]"
                     >
                       Adicionar Medição
                     </button>
