@@ -9,9 +9,24 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'NATIVA — Inteligência Bioeconômica & Simulador de Portfólios Florestais',
+  title: 'NATIVA by BioVerum — Inteligência Bioeconômica & Simulador de Portfólios Florestais',
   description:
-    'Simule o futuro econômico de uma floresta antes de plantar a primeira muda. Inteligência biológica, climática, financeira e comercial para restauração produtiva no Cerrado e na Amazônia.',
+    'Simule o futuro econômico de uma floresta antes de plantar a primeira muda. Plataforma B2B da BioVerum integrando biologia, clima, risco financeiro (Markowitz + Monte Carlo) e mercado em São Paulo para restauração produtiva no Cerrado e na Amazônia.',
+  applicationName: 'NATIVA · BioVerum',
+  openGraph: {
+    title: 'NATIVA by BioVerum — Inteligência Bioeconômica Florestal',
+    description:
+      'Motor bioeconômico e atuarial para restauração produtiva e SAFs na Amazônia e no Cerrado (Markowitz + Monte Carlo + Conexão Comercial SP).',
+    type: 'website',
+    locale: 'pt_BR',
+    siteName: 'BioVerum · NATIVA',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'NATIVA by BioVerum — Inteligência Bioeconômica Florestal',
+    description:
+      'Simule o futuro econômico de uma floresta antes de plantar a primeira muda.',
+  },
 };
 
 export default function RootLayout({

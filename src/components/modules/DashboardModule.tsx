@@ -27,10 +27,13 @@ import {
   CheckCircle2,
   Droplets,
   Flame,
+  GitCompareArrows,
   ShieldAlert,
   Sprout,
   TrendingUp,
+  X,
 } from 'lucide-react';
+import type { ImpactBaselineSnapshot } from '@/components/NativaWorkspace';
 
 const CHART_COLORS = ['#123B30', '#456B4F', '#D5AC62', '#B66B42', '#6B8F71'];
 
@@ -40,6 +43,8 @@ interface DashboardModuleProps {
   simulation: PortfolioSimulationResult;
   speciesById: Record<string, SpeciesRecord>;
   specialistMode: boolean;
+  impactBaseline?: ImpactBaselineSnapshot | null;
+  onDismissImpactBaseline?: () => void;
   onToggleSpecialistMode?: () => void;
   onNavigate: (tab: string) => void;
   onToggleFloodRegime: () => void;
@@ -55,6 +60,8 @@ export default function DashboardModule({
   simulation,
   speciesById,
   specialistMode,
+  impactBaseline,
+  onDismissImpactBaseline,
   onToggleSpecialistMode,
   onNavigate,
   onToggleFloodRegime,
@@ -209,6 +216,95 @@ export default function DashboardModule({
           </span>
         </div>
       </div>
+
+      {/* Live Before -> After Impact Comparison Strip (Instant visual proof for pitch & analysis) */}
+      {impactBaseline && (() => {
+        const deltaNpv = financial.npvBrl - impactBaseline.prevNpvBrl;
+        const deltaRiskPp = Number(
+          (monteCarlo.simulatedLossFrequencyPct - impactBaseline.prevLossPct).toFixed(1)
+        );
+        const removedSpecies = Object.entries(impactBaseline.prevWeights)
+          .filter(([id, w]) => w > 0.01 && (simulation.weights[id] ?? 0) <= 0.01)
+          .map(([id]) => speciesById[id]?.popularName ?? id);
+        const boostedSpecies = Object.entries(simulation.weights)
+          .filter(([id, w]) => w - (impactBaseline.prevWeights[id] ?? 0) >= 0.03)
+          .map(([id, w]) => `${speciesById[id]?.popularName ?? id} (${Math.round(w * 100)}%)`);
+
+        return (
+          <div className="rounded-lg border-2 border-[#123B30] bg-white p-4 shadow-xs space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#123B30]">
+                <GitCompareArrows className="h-4 w-4 text-[#B66B42] shrink-0" />
+                <span>Impacto Recalculado ao Vivo — {impactBaseline.triggerLabel}</span>
+              </div>
+              {onDismissImpactBaseline && (
+                <button
+                  type="button"
+                  onClick={onDismissImpactBaseline}
+                  className="rounded p-1 text-[#5A635F] hover:bg-[#F5F3EB] hover:text-[#123B30]"
+                  aria-label="Fechar comparativo"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+              <div className="rounded border border-[#EAE8DF] bg-[#FAF9F5] p-3">
+                <span className="block text-[11px] text-[#5A635F]">VPL do Portfólio (Antes → Agora)</span>
+                <div className="mt-0.5 font-mono-tabular font-semibold text-[#242E2B]">
+                  {formatBrl(impactBaseline.prevNpvBrl)} →{' '}
+                  <span className={financial.npvBrl >= 0 ? 'text-[#123B30]' : 'text-[#B66B42]'}>
+                    {formatBrl(financial.npvBrl)}
+                  </span>
+                </div>
+                <span
+                  className={`inline-block mt-1 font-mono-tabular text-[11px] font-semibold ${
+                    deltaNpv >= 0 ? 'text-[#123B30]' : 'text-[#B66B42]'
+                  }`}
+                >
+                  Δ {deltaNpv >= 0 ? '+' : ''}
+                  {formatBrl(deltaNpv)}
+                </span>
+              </div>
+
+              <div className="rounded border border-[#EAE8DF] bg-[#FAF9F5] p-3">
+                <span className="block text-[11px] text-[#5A635F]">Frequência de Prejuízo (Antes → Agora)</span>
+                <div className="mt-0.5 font-mono-tabular font-semibold text-[#242E2B]">
+                  {formatPct(impactBaseline.prevLossPct, 1)} →{' '}
+                  <span className={monteCarlo.simulatedLossFrequencyPct >= 30 ? 'text-[#B66B42]' : 'text-[#123B30]'}>
+                    {formatPct(monteCarlo.simulatedLossFrequencyPct, 1)}
+                  </span>
+                </div>
+                <span
+                  className={`inline-block mt-1 font-mono-tabular text-[11px] font-semibold ${
+                    deltaRiskPp <= 0 ? 'text-[#123B30]' : 'text-[#B66B42]'
+                  }`}
+                >
+                  Δ {deltaRiskPp > 0 ? '+' : ''}
+                  {deltaRiskPp} p.p. no risco
+                </span>
+              </div>
+
+              <div className="rounded border border-[#EAE8DF] bg-[#FAF9F5] p-3 space-y-1">
+                <span className="block text-[11px] text-[#5A635F]">Rebalanceamento Biológico & Markowitz</span>
+                {removedSpecies.length > 0 ? (
+                  <p className="text-[11px] text-[#B66B42]">
+                    <strong>Bloqueadas/Saíram:</strong> {removedSpecies.join(', ')}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-[#456B4F]">Mesmas espécies mantidas com pesos ajustados.</p>
+                )}
+                {boostedSpecies.length > 0 && (
+                  <p className="text-[11px] text-[#123B30]">
+                    <strong>Ampliadas:</strong> {boostedSpecies.join(', ')}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Crisis Alert Banner when active */}
       {isCrisis && (

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NativaProject } from '@/types/nativa';
+import { nativaProjectPayloadSchema } from '@/lib/schemas';
 import { deleteProject, getProjectById, upsertProject } from '@/lib/storage';
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -14,8 +15,18 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const body = (await request.json()) as NativaProject;
-    const saved = upsertProject({ ...body, id });
+    const json = await request.json();
+    const parsed = nativaProjectPayloadSchema.safeParse({ ...json, id });
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: 'Payload de atualização inválido.',
+          issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+        },
+        { status: 400 }
+      );
+    }
+    const saved = upsertProject(parsed.data as unknown as NativaProject);
     return NextResponse.json({ project: saved });
   } catch (err) {
     return NextResponse.json(

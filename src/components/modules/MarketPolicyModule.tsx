@@ -452,10 +452,15 @@ export default function MarketPolicyModule({
                   <span className="block font-sans text-[10px] text-[#5A635F]">{formatBrl(nativaMarginBrl)}/estudo</span>
                 </div>
               </div>
-              <div className="rounded border border-[#EAE8DF] bg-[#FAF9F5] p-3 text-xs text-[#242E2B] space-y-1">
-                <p><strong>Escopo do Estudo Piloto (hipótese R$ 900):</strong> Diagnóstico territorial, avaliação de espécies, 3 cenários de portfólio, análise financeira, análise de risco Monte Carlo, inteligência comercial SP, relatório técnico PDF em 2 camadas e reunião de entrega.</p>
-                <p className="text-[#5A635F]">
-                  <strong>Evolução pós-validação de recorrência:</strong> Plano Profissional, Plano Consultoria, Plano Empresarial, Licenciamento Institucional e API de Inteligência Bioeconômica (nenhum faturamento comprovado declarado nesta fase).
+              <div className="rounded border border-[#EAE8DF] bg-[#FAF9F5] p-3.5 text-xs text-[#242E2B] space-y-2">
+                <p>
+                  <strong>1. Entrada Self-Service Automatizada (Land · hipótese R$ 900/estudo):</strong> Geração 100% automatizada (zero hora humana BioVerum) do diagnóstico territorial, 3 cenários Markowitz/Monte Carlo, mapa comercial SP e relatório técnico PDF White-Label de 31 seções — eliminando a barreira de entrada frente ao Excel artesanal.
+                </p>
+                <p>
+                  <strong>2. Expansão SaaS Recorrente (Expand · Consultorias & Cooperativas):</strong> Assinatura mensal multi-projetos com capa personalizada da consultoria e <strong>lock-in plurianual (10–20 anos)</strong> via Monitoramento Longitudinal de Parcelas Permanentes (Módulo 7 — obrigação PRADA/PRA), formando o <em>Data Moat</em> proprietário <code>Genótipo × Ambiente × Manejo</code>.
+                </p>
+                <p>
+                  <strong>3. Escala Enterprise & Rigor Fiduciário (Bancos, Seguradoras & Offtakers SP):</strong> Motor de <em>underwriting</em> para destravar crédito (<code>RenovAgro</code>, <code>Pronaf Floresta</code>, <code>Fundo Clima</code>). A viabilidade para em pé pela bioeconomia real (alimentos, óleos e bioativos); créditos de carbono ARR, CRA e PSA entram como <em>upside</em> adicional de desrisco — nunca como muleta para arranjos inviáveis.
                 </p>
               </div>
             </div>

@@ -68,9 +68,12 @@ export function exportBioeconomicPdf(
 
   if (brand?.logoDataUrl) {
     try {
-      doc.addImage(brand.logoDataUrl, 'PNG', pageWidth - 46, 12, 30, 30);
+      const mimeMatch = brand.logoDataUrl.match(/^data:image\/(png|jpe?g|webp)/i);
+      const rawFmt = mimeMatch?.[1]?.toUpperCase() ?? 'PNG';
+      const pdfImgFormat = rawFmt === 'JPG' ? 'JPEG' : rawFmt;
+      doc.addImage(brand.logoDataUrl, pdfImgFormat, pageWidth - 46, 12, 30, 30);
     } catch {
-      // Ignore invalid image formats gracefully
+      // Ignore invalid or unsupported image formats gracefully (e.g. raw SVG without rasterization)
     }
   }
 

@@ -21,6 +21,11 @@ import {
   runRandomEffectsMetaAnalysis,
 } from '@/engine/evidence';
 import { runPortfolioSimulation } from '@/engine/portfolio';
+import {
+  evidenceCreateSchema,
+  evidencePatchSchema,
+  nativaProjectPayloadSchema,
+} from '@/lib/schemas';
 import type { EvidenceRecord } from '@/types/nativa';
 
 const amazonDemo = DEMO_PROJECTS[0];
@@ -266,5 +271,30 @@ describe('NATIVA — Critérios de Aceitação e Casos Extremos (Seção 27)', (
     const ris = parseBibTexOrRis('TY  - JOUR\nTI  - Manejo de Acai\nAU  - Costa, M.\nPY  - 2022\nDO  - 10.1000/xyz\nER  -');
     expect(ris[0].title).toBe('Manejo de Acai');
     expect(ris[0].year).toBe(2022);
+  });
+
+  it('10. Schemas Zod validam payloads reais dos projetos BioVerum e bloqueiam coordenadas ou status inválidos', () => {
+    expect(nativaProjectPayloadSchema.safeParse(amazonDemo).success).toBe(true);
+    expect(nativaProjectPayloadSchema.safeParse(cerradoDemo).success).toBe(true);
+
+    const invalidCoords = structuredClone(amazonDemo);
+    invalidCoords.property.latitude = -140;
+    expect(nativaProjectPayloadSchema.safeParse(invalidCoords).success).toBe(false);
+
+    expect(
+      evidenceCreateSchema.safeParse({
+        speciesId: 'baru',
+        title: 'Ensaio de produtividade de Dipteryx alata',
+        treatmentMean: 1200,
+        controlMean: 900,
+      }).success
+    ).toBe(true);
+
+    expect(
+      evidencePatchSchema.safeParse({
+        id: 'ev-demo-1',
+        status: 'invalido',
+      }).success
+    ).toBe(false);
   });
 });

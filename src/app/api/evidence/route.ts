@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { EvidenceRecord } from '@/types/nativa';
 import { computeDeltaPercent, computeLnRR } from '@/engine/evidence';
+import { evidenceCreateSchema, evidencePatchSchema } from '@/lib/schemas';
 import { listEvidence, upsertEvidence } from '@/lib/storage';
 
 export async function GET() {
@@ -9,13 +10,23 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as Partial<EvidenceRecord>;
-    if (!body.speciesId || !body.title || typeof body.treatmentMean !== 'number' || typeof body.controlMean !== 'number') {
+    const json = await request.json();
+    const parsed = evidenceCreateSchema.safeParse(json);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Campos obrigatórios: speciesId, title, treatmentMean e controlMean.' },
+        {
+          error: 'Dados de evidência inválidos.',
+          issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+        },
         { status: 400 }
       );
     }
+    const body = parsed.data as Partial<EvidenceRecord> & {
+      speciesId: string;
+      title: string;
+      treatmentMean: number;
+      controlMean: number;
+    };
 
     const record: EvidenceRecord = {
       id: body.id ?? `ev-${Date.now()}`,
@@ -63,11 +74,18 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const body = (await request.json()) as {
-      id: string;
-      status: 'pendente' | 'confirmado' | 'rejeitado';
-      confirmedBy?: string;
-    };
+    const json = await request.json();
+    const parsed = evidencePatchSchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: 'Payload de validação inválido.',
+          issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+        },
+        { status: 400 }
+      );
+    }
+    const body = parsed.data;
     const existing = listEvidence().find((e) => e.id === body.id);
     if (!existing) {
       return NextResponse.json({ error: 'Evidência não encontrada.' }, { status: 404 });

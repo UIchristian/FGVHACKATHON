@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ClimateAnalysisResult,
   EvidenceRecord,
@@ -25,6 +25,12 @@ import PortfolioSimulatorModule from './modules/PortfolioSimulatorModule';
 import MarketPolicyModule from './modules/MarketPolicyModule';
 import ReportModule from './modules/ReportModule';
 import MonitoringModule from './modules/MonitoringModule';
+import SettingsModule, {
+  AccessibilityPreferences,
+  DEFAULT_ACCESSIBILITY_PREFS,
+  DEFAULT_BIOVERUM_PROFILE,
+  UserOrgProfile,
+} from './modules/SettingsModule';
 import {
   Activity,
   BarChart3,
@@ -37,10 +43,18 @@ import {
   LayoutDashboard,
   Menu,
   Save,
-  UserCheck,
+  Settings,
   WifiOff,
   X,
 } from 'lucide-react';
+
+export interface ImpactBaselineSnapshot {
+  triggerLabel: string;
+  prevNpvBrl: number;
+  prevLossPct: number;
+  prevCapexBrl: number;
+  prevWeights: Record<string, number>;
+}
 
 interface NativaWorkspaceProps {
   initialProjects: NativaProject[];
@@ -55,7 +69,8 @@ type ModuleTab =
   | 'simulador'
   | 'mercado'
   | 'relatorio'
-  | 'monitoramento';
+  | 'monitoramento'
+  | 'configuracoes';
 
 const NAV_ITEMS: { id: ModuleTab; label: string; moduleTag: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Visão Geral', moduleTag: 'Painel', icon: LayoutDashboard },
@@ -66,9 +81,12 @@ const NAV_ITEMS: { id: ModuleTab; label: string; moduleTag: string; icon: React.
   { id: 'simulador', label: 'Simulador de Portfólios', moduleTag: 'Módulo 5', icon: BarChart3 },
   { id: 'relatorio', label: 'Relatório PDF / Excel', moduleTag: 'Módulo 6', icon: FileCheck2 },
   { id: 'monitoramento', label: 'Monitoramento Anual', moduleTag: 'Módulo 7', icon: Activity },
+  { id: 'configuracoes', label: 'Configurações & Perfil', moduleTag: 'BioVerum · A11y', icon: Settings },
 ];
 
 const LOCAL_STORAGE_KEY = 'nativa_offline_projects_v1';
+const PROFILE_STORAGE_KEY = 'nativa_bioverum_profile_v1';
+const PREFS_STORAGE_KEY = 'nativa_ui_prefs_v1';
 
 export default function NativaWorkspace({
   initialProjects,
@@ -78,17 +96,15 @@ export default function NativaWorkspace({
   const [activeProjectId, setActiveProjectId] = useState<string>(initialProjects[0]?.id ?? '');
   const [evidenceRecords, setEvidenceRecords] = useState<EvidenceRecord[]>(initialEvidence);
   const [activeTab, setActiveTab] = useState<ModuleTab>('dashboard');
-  const [specialistMode, setSpecialistMode] = useState<boolean>(false);
+  // Modo Especialista é o modo principal/padrão da plataforma
+  const [specialistMode, setSpecialistMode] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Organization & Role context (multi-tenant isolation ready)
-  const [userOrg, setUserOrg] = useState({
-    orgId: 'org-nativa-demo',
-    orgName: 'Consultoria Ambiental Piloto',
-    userName: 'Eng. Florestal / Analista',
-    role: 'Responsável Técnico',
-  });
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  // Perfil institucional padrão: BioVerum
+  const [userOrg, setUserOrg] = useState<UserOrgProfile>(DEFAULT_BIOVERUM_PROFILE);
+  const [accessibility, setAccessibility] = useState<AccessibilityPreferences>(
+    DEFAULT_ACCESSIBILITY_PREFS
+  );
 
   // Live Climate State
   const [liveClimateByProject, setLiveClimateByProject] = useState<Record<string, ClimateAnalysisResult>>({});
@@ -96,18 +112,54 @@ export default function NativaWorkspace({
   const [climateNotice, setClimateNotice] = useState<string | null>(null);
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(false);
+  const [impactBaseline, setImpactBaseline] = useState<ImpactBaselineSnapshot | null>(null);
+  const silentSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Restore offline saved projects if present
+  // Restore offline saved projects, BioVerum profile, and accessibility preferences
   useEffect(() => {
     try {
       setIsOffline(typeof navigator !== 'undefined' && !navigator.onLine);
+      const savedProfile = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (savedProfile) {
+        const parsedProfile = JSON.parse(savedProfile) as Partial<UserOrgProfile>;
+        if (parsedProfile && parsedProfile.orgName) {
+          setUserOrg((prev) => ({ ...prev, ...parsedProfile }));
+        }
+      }
+
+      const savedPrefs = window.localStorage.getItem(PREFS_STORAGE_KEY);
+      if (savedPrefs) {
+        const parsedPrefs = JSON.parse(savedPrefs) as {
+          specialistMode?: boolean;
+          accessibility?: Partial<AccessibilityPreferences>;
+        };
+        if (typeof parsedPrefs.specialistMode === 'boolean') {
+          setSpecialistMode(parsedPrefs.specialistMode);
+        }
+        if (parsedPrefs.accessibility) {
+          setAccessibility((prev) => ({ ...prev, ...parsedPrefs.accessibility }));
+        }
+      }
+
       const saved = window.localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as NativaProject[];
         if (Array.isArray(parsed) && parsed.length > 0) {
           setProjects((prev) => {
             const byId = new Map(prev.map((p) => [p.id, p]));
-            parsed.forEach((p) => byId.set(p.id, p));
+            parsed.forEach((p) => {
+              const upgradedBranding =
+                p.consultancyBranding?.companyName ===
+                'Consultoria Ambiental Demonstrativa — NATIVA Piloto'
+                  ? {
+                      ...p.consultancyBranding,
+                      companyName: 'BioVerum — Inteligência & Consultoria Bioeconômica',
+                      technicalLead: 'Equipe Técnica BioVerum',
+                      creaOrCrBio: 'CREA / CRBio — BioVerum',
+                    }
+                  : p.consultancyBranding;
+              byId.set(p.id, { ...p, consultancyBranding: upgradedBranding });
+            });
             return Array.from(byId.values());
           });
         }
@@ -116,6 +168,46 @@ export default function NativaWorkspace({
       // Ignore storage read errors
     }
   }, []);
+
+  // Apply accessibility attributes & root font scaling to <html>
+  useEffect(() => {
+    const html = document.documentElement;
+    const scaleMap: Record<AccessibilityPreferences['fontScale'], string> = {
+      normal: '100%',
+      large: '108%',
+      xlarge: '116%',
+    };
+    html.style.fontSize = scaleMap[accessibility.fontScale] ?? '100%';
+    html.dataset.a11yContrast = accessibility.highContrast ? 'high' : 'normal';
+    html.dataset.a11yColorblind = accessibility.colorblindSafe ? 'true' : 'false';
+    html.dataset.a11yMotion = accessibility.reducedMotion ? 'reduce' : 'normal';
+    html.dataset.a11ySpacing = accessibility.wideSpacing ? 'wide' : 'normal';
+    html.dataset.a11yFocus = accessibility.strongFocus ? 'strong' : 'normal';
+  }, [accessibility]);
+
+  function handleChangeSpecialistMode(nextSpecialist: boolean) {
+    setSpecialistMode(nextSpecialist);
+    try {
+      window.localStorage.setItem(
+        PREFS_STORAGE_KEY,
+        JSON.stringify({ specialistMode: nextSpecialist, accessibility })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function handleChangeAccessibility(nextA11y: AccessibilityPreferences) {
+    setAccessibility(nextA11y);
+    try {
+      window.localStorage.setItem(
+        PREFS_STORAGE_KEY,
+        JSON.stringify({ specialistMode, accessibility: nextA11y })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const activeProject = useMemo(
     () => projects.find((p) => p.id === activeProjectId) ?? projects[0],
@@ -140,17 +232,29 @@ export default function NativaWorkspace({
     return generateBaselineClimateAnalysis(activeProject.property, effectiveSpeciesList);
   }, [activeProject, effectiveSpeciesList, liveClimateByProject]);
 
-  // Master live portfolio simulation (recalculates instantaneously on every parameter change)
+  // Deferred inputs keep typing & slider dragging 60fps smooth even at 10,000 Monte Carlo trajectories
+  const simInputs = useMemo(
+    () => ({
+      property: activeProject.property,
+      climate: activeClimate,
+      config: activeProject.simulationConfig,
+      evidence: evidenceRecords,
+    }),
+    [activeProject.property, activeClimate, activeProject.simulationConfig, evidenceRecords]
+  );
+  const deferredSimInputs = useDeferredValue(simInputs);
+
+  // Master live portfolio simulation
   const simulation = useMemo(
     () =>
       runPortfolioSimulation(
-        activeProject.property,
-        activeClimate,
-        activeProject.simulationConfig,
+        deferredSimInputs.property,
+        deferredSimInputs.climate,
+        deferredSimInputs.config,
         NATIVE_SPECIES,
-        evidenceRecords
+        deferredSimInputs.evidence
       ),
-    [activeProject.property, activeClimate, activeProject.simulationConfig, evidenceRecords]
+    [deferredSimInputs]
   );
 
   const persistProject = useCallback(
@@ -166,22 +270,41 @@ export default function NativaWorkspace({
         return nextList;
       });
 
-      try {
-        const res = await fetch(`/api/projects/${encodeURIComponent(updated.id)}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updated),
-        });
-        if (!silent) {
-          setSaveToast(res.ok ? 'Projeto salvo no servidor e sincronizado localmente.' : 'Salvo localmente (modo offline).');
-          setTimeout(() => setSaveToast(null), 3200);
+      const sendPut = async () => {
+        try {
+          const res = await fetch(`/api/projects/${encodeURIComponent(updated.id)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updated),
+          });
+          if (!silent) {
+            setSaveToast(
+              res.ok
+                ? 'Projeto salvo no servidor e sincronizado localmente.'
+                : 'Salvo localmente (modo offline).'
+            );
+            setTimeout(() => setSaveToast(null), 3200);
+          }
+        } catch {
+          setIsOffline(true);
+          if (!silent) {
+            setSaveToast('Salvo localmente (offline) — sincronizará quando a conexão retornar.');
+            setTimeout(() => setSaveToast(null), 3200);
+          }
         }
-      } catch {
-        setIsOffline(true);
-        if (!silent) {
-          setSaveToast('Salvo localmente (offline) — sincronizará quando a conexão retornar.');
-          setTimeout(() => setSaveToast(null), 3200);
-        }
+      };
+
+      if (silentSaveTimerRef.current) {
+        clearTimeout(silentSaveTimerRef.current);
+        silentSaveTimerRef.current = null;
+      }
+
+      if (silent) {
+        silentSaveTimerRef.current = setTimeout(() => {
+          void sendPut();
+        }, 550);
+      } else {
+        await sendPut();
       }
     },
     []
@@ -255,11 +378,26 @@ export default function NativaWorkspace({
     mutateActiveProject((p) => ({ ...p, simulationConfig: nextCfg }));
   }
 
+  function captureImpactSnapshot(triggerLabel: string) {
+    setImpactBaseline({
+      triggerLabel,
+      prevNpvBrl: simulation.financial.npvBrl,
+      prevLossPct: simulation.monteCarlo.simulatedLossFrequencyPct,
+      prevCapexBrl: simulation.financial.initialInvestmentBrl,
+      prevWeights: { ...simulation.weights },
+    });
+  }
+
   function handleToggleFloodRegime() {
     const nextRegime =
       activeProject.property.environment.floodRegime === 'terra_firme'
         ? 'inundacao_periodica'
         : 'terra_firme';
+    captureImpactSnapshot(
+      nextRegime === 'inundacao_periodica'
+        ? 'Mudança Hidrológica: Terra Firme → Várzea / Inundação Periódica'
+        : 'Mudança Hidrológica: Várzea → Terra Firme'
+    );
     mutateActiveProject(
       (p) => ({
         ...p,
@@ -275,6 +413,7 @@ export default function NativaWorkspace({
   }
 
   function handleTriggerClimateCrisis() {
+    captureImpactSnapshot('Choque de Crise Climática (+2,5 °C, -25% Chuva e Choque de Mercado)');
     mutateActiveProject(
       (p) => ({
         ...p,
@@ -290,6 +429,7 @@ export default function NativaWorkspace({
   }
 
   function handleResetReferenceScenario() {
+    setImpactBaseline(null);
     mutateActiveProject(
       (p) => ({
         ...p,
@@ -305,6 +445,16 @@ export default function NativaWorkspace({
   }
 
   function handleApplyCerradoPreset(presetId: string) {
+    if (presetId === 'referencia' || presetId === 'otimizado') {
+      setImpactBaseline(null);
+    } else {
+      const labelMap: Record<string, string> = {
+        precip_menos_20: 'Estresse Cerrado: -20% Precipitação',
+        queda_precos_20: 'Choque Comercial: -20% Preços de Mercado',
+        restricao_capital: 'Restrição Orçamentária: Capital reduzido para R$ 55.000',
+      };
+      captureImpactSnapshot(labelMap[presetId] ?? `Cenário Cerrado (${presetId})`);
+    }
     if (presetId === 'restricao_capital') {
       mutateActiveProject(
         (p) => ({
@@ -503,7 +653,10 @@ export default function NativaWorkspace({
           </div>
           <select
             value={activeProject.id}
-            onChange={(e) => setActiveProjectId(e.target.value)}
+            onChange={(e) => {
+              setImpactBaseline(null);
+              setActiveProjectId(e.target.value);
+            }}
             className="w-full rounded border border-white/20 bg-[#0D2B23] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#D5AC62]"
           >
             {projects.map((p) => (
@@ -543,18 +696,30 @@ export default function NativaWorkspace({
           })}
         </nav>
 
-        {/* Organization & Mode Footer */}
+        {/* Organization & Settings Footer (BioVerum) */}
         <div className="border-t border-white/10 p-4 space-y-2.5 text-xs">
           <button
             type="button"
-            onClick={() => setShowAuthModal(true)}
-            className="flex w-full items-center gap-2 rounded bg-white/8 px-2.5 py-2 text-left hover:bg-white/12"
+            onClick={() => {
+              setActiveTab('configuracoes');
+              setMobileMenuOpen(false);
+            }}
+            className={`flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left transition-colors ${
+              activeTab === 'configuracoes'
+                ? 'bg-white/20 ring-1 ring-[#D5AC62]/60'
+                : 'bg-white/8 hover:bg-white/14'
+            }`}
           >
-            <UserCheck className="h-4 w-4 text-[#D5AC62] shrink-0" />
-            <div className="min-w-0">
-              <div className="text-[11px] font-medium truncate">{userOrg.userName}</div>
-              <div className="text-[10px] text-[#DCE9DC]/70 truncate">{userOrg.orgName}</div>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#D5AC62] font-serif-editorial text-xs font-bold text-[#123B30]">
+                {userOrg.orgName.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-white truncate">{userOrg.orgName}</div>
+                <div className="text-[10px] text-[#DCE9DC]/75 truncate">{userOrg.userName}</div>
+              </div>
             </div>
+            <Settings className="h-3.5 w-3.5 text-[#D5AC62] shrink-0" />
           </button>
           <div className="text-[10px] text-[#DCE9DC]/60 leading-snug">
             Integridade científica: todos os cálculos são reproduzíveis e auditáveis.
@@ -585,7 +750,7 @@ export default function NativaWorkspace({
                     NATIVA
                   </span>
                   <span className="text-[10px] text-[#5A635F] truncate">
-                    · {activeNavItem.moduleTag}
+                    · {userOrg.orgName}
                   </span>
                 </div>
                 <div className="text-[11px] font-medium text-[#242E2B] truncate max-w-[175px] sm:max-w-xs">
@@ -606,29 +771,23 @@ export default function NativaWorkspace({
                 </span>
               )}
 
-              {/* Progressive Disclosure Toggle: Simplified vs Specialist */}
-              <div className="flex rounded-md border border-[#DFDDD3] bg-[#F5F3EB] p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setSpecialistMode(false)}
-                  className={`rounded px-2 sm:px-2.5 py-1 font-medium transition-colors ${
-                    !specialistMode ? 'bg-white text-[#123B30] shadow-xs' : 'text-[#5A635F]'
-                  }`}
-                >
-                  <span className="sm:hidden">Simples</span>
-                  <span className="hidden sm:inline">Modo Simplificado</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSpecialistMode(true)}
-                  className={`rounded px-2 sm:px-2.5 py-1 font-medium transition-colors ${
-                    specialistMode ? 'bg-[#123B30] text-white' : 'text-[#5A635F]'
-                  }`}
-                >
-                  <span className="sm:hidden">Especialista</span>
-                  <span className="hidden sm:inline">Modo Especialista</span>
-                </button>
-              </div>
+              {/* BioVerum Profile & Settings Shortcut Button */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('configuracoes')}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  activeTab === 'configuracoes'
+                    ? 'border-[#123B30] bg-[#123B30] text-white'
+                    : 'border-[#DFDDD3] bg-[#F5F3EB] text-[#123B30] hover:bg-[#DCE9DC]/50'
+                }`}
+                title="Abrir perfil BioVerum, modo de exibição e acessibilidade"
+              >
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-xs bg-[#123B30] text-[9px] font-bold text-[#D5AC62]">
+                  {userOrg.orgName.slice(0, 2).toUpperCase()}
+                </span>
+                <span className="hidden sm:inline font-semibold">{userOrg.orgName}</span>
+                <Settings className="h-3.5 w-3.5 opacity-80" />
+              </button>
 
               <button
                 type="button"
@@ -637,7 +796,7 @@ export default function NativaWorkspace({
                 aria-label="Salvar projeto"
               >
                 <Save className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline sm:inline">Salvar</span>
+                <span className="hidden sm:inline">Salvar</span>
               </button>
             </div>
           </div>
@@ -672,41 +831,32 @@ export default function NativaWorkspace({
           </div>
         )}
 
-        {/* Active View Mode Banner (Makes Simplified vs Specialist unmistakable) */}
-        <div
-          className={`border-b px-3.5 py-2 sm:px-5 lg:px-7 text-xs transition-colors ${
-            specialistMode
-              ? 'border-[#123B30]/25 bg-[#123B30] text-white'
-              : 'border-[#DFDDD3] bg-[#DCE9DC]/45 text-[#123B30]'
-          }`}
-        >
-          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
-            {specialistMode ? (
-              <p className="text-[11px] sm:text-xs">
-                <strong className="text-[#D5AC62] uppercase tracking-wider mr-1.5">
-                  Modo Especialista Ativo:
-                </strong>
-                Camada quantitativa e científica completa liberada (Markowitz λ/Σ, Monte Carlo VaR/CVaR, FAO-56/SPI/Mann-Kendall, Gompertz/AIC, DerSimonian-Laird e trilha de auditoria).
-              </p>
-            ) : (
-              <p className="text-[11px] sm:text-xs">
-                <strong className="uppercase tracking-wider mr-1.5">
-                  Modo Simplificado Ativo:
-                </strong>
-                Visão direta para tomada de decisão (o que plantar, quanto investir, retorno esperado, cuidados no campo e compradores).
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={() => setSpecialistMode((prev) => !prev)}
-              className={`shrink-0 underline font-semibold text-[11px] ${
-                specialistMode ? 'text-[#D5AC62] hover:text-white' : 'text-[#123B30] hover:text-[#456B4F]'
-              }`}
-            >
-              {specialistMode ? 'Mudar para visão simplificada' : 'Ver equações e auditoria avançada →'}
-            </button>
+        {/* Subtle notice ONLY when secondary Simplified Mode was manually enabled inside Settings */}
+        {!specialistMode && (
+          <div className="border-b border-[#DFDDD3] bg-[#DCE9DC]/55 px-3.5 py-1.5 sm:px-5 lg:px-7 text-xs text-[#123B30]">
+            <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong>Modo Simplificado (Apresentação ao Produtor)</strong> ativo nas Configurações.
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('configuracoes')}
+                  className="underline hover:text-[#456B4F]"
+                >
+                  Configurações
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleChangeSpecialistMode(true)}
+                  className="font-semibold underline hover:text-[#456B4F]"
+                >
+                  Voltar ao Modo Principal ({userOrg.orgName}) →
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Active Module Viewport */}
         <main className="flex-1 p-3.5 sm:p-5 lg:p-7 max-w-[1440px] w-full mx-auto min-w-0">
@@ -717,14 +867,19 @@ export default function NativaWorkspace({
               simulation={simulation}
               speciesById={speciesById}
               specialistMode={specialistMode}
-              onToggleSpecialistMode={() => setSpecialistMode((prev) => !prev)}
+              impactBaseline={impactBaseline}
+              onDismissImpactBaseline={() => setImpactBaseline(null)}
+              onToggleSpecialistMode={() => handleChangeSpecialistMode(!specialistMode)}
               onNavigate={(tab) => setActiveTab(tab as ModuleTab)}
               onToggleFloodRegime={handleToggleFloodRegime}
               onTriggerClimateCrisis={handleTriggerClimateCrisis}
               onResetReferenceScenario={handleResetReferenceScenario}
               onApplyCerradoPreset={handleApplyCerradoPreset}
               onSwitchDemoProject={(id) => {
-                if (projects.some((p) => p.id === id)) setActiveProjectId(id);
+                if (projects.some((p) => p.id === id)) {
+                  setImpactBaseline(null);
+                  setActiveProjectId(id);
+                }
               }}
             />
           )}
@@ -734,7 +889,7 @@ export default function NativaWorkspace({
               property={activeProject.property}
               monitoringPlots={activeProject.monitoringPlots}
               specialistMode={specialistMode}
-              onEnableSpecialistMode={() => setSpecialistMode(true)}
+              onEnableSpecialistMode={() => handleChangeSpecialistMode(true)}
               onChangeProperty={handleUpdateProperty}
               onRefreshClimate={handleFetchLiveClimate}
             />
@@ -745,7 +900,7 @@ export default function NativaWorkspace({
               speciesList={effectiveSpeciesList}
               evidenceRecords={evidenceRecords}
               specialistMode={specialistMode}
-              onEnableSpecialistMode={() => setSpecialistMode(true)}
+              onEnableSpecialistMode={() => handleChangeSpecialistMode(true)}
               onAddEvidence={handleAddEvidence}
               onUpdateEvidenceStatus={handleUpdateEvidenceStatus}
             />
@@ -758,7 +913,7 @@ export default function NativaWorkspace({
               loadingLive={loadingClimate}
               liveNotice={climateNotice}
               specialistMode={specialistMode}
-              onEnableSpecialistMode={() => setSpecialistMode(true)}
+              onEnableSpecialistMode={() => handleChangeSpecialistMode(true)}
               onFetchLiveClimate={handleFetchLiveClimate}
               onChangeScenario={(sc) =>
                 handleUpdateConfig({ ...activeProject.simulationConfig, climateScenario: sc })
@@ -772,7 +927,7 @@ export default function NativaWorkspace({
               simulation={simulation}
               speciesList={effectiveSpeciesList}
               specialistMode={specialistMode}
-              onEnableSpecialistMode={() => setSpecialistMode(true)}
+              onEnableSpecialistMode={() => handleChangeSpecialistMode(true)}
             />
           )}
 
@@ -783,7 +938,7 @@ export default function NativaWorkspace({
               simulation={simulation}
               speciesById={speciesById}
               specialistMode={specialistMode}
-              onEnableSpecialistMode={() => setSpecialistMode(true)}
+              onEnableSpecialistMode={() => handleChangeSpecialistMode(true)}
               onChangeConfig={handleUpdateConfig}
               onTriggerClimateCrisis={handleTriggerClimateCrisis}
               onResetReferenceScenario={handleResetReferenceScenario}
@@ -799,7 +954,7 @@ export default function NativaWorkspace({
               speciesById={speciesById}
               evidenceRecords={evidenceRecords}
               specialistMode={specialistMode}
-              onEnableSpecialistMode={() => setSpecialistMode(true)}
+              onEnableSpecialistMode={() => handleChangeSpecialistMode(true)}
               onUpdateBranding={(branding) =>
                 mutateActiveProject((p) => ({ ...p, consultancyBranding: branding }))
               }
@@ -811,7 +966,7 @@ export default function NativaWorkspace({
               project={activeProject}
               speciesList={effectiveSpeciesList}
               specialistMode={specialistMode}
-              onEnableSpecialistMode={() => setSpecialistMode(true)}
+              onEnableSpecialistMode={() => handleChangeSpecialistMode(true)}
               onUpdatePlots={(plots) =>
                 mutateActiveProject(
                   (p) => ({ ...p, monitoringPlots: plots }),
@@ -825,62 +980,45 @@ export default function NativaWorkspace({
               }}
             />
           )}
+
+          {activeTab === 'configuracoes' && (
+            <SettingsModule
+              profile={userOrg}
+              specialistMode={specialistMode}
+              accessibility={accessibility}
+              onSaveProfile={(nextProfile) => {
+                setUserOrg(nextProfile);
+                try {
+                  window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProfile));
+                } catch {
+                  // ignore storage errors
+                }
+                const fullCompanyTitle = nextProfile.orgSubtitle
+                  ? `${nextProfile.orgName} — ${nextProfile.orgSubtitle}`
+                  : nextProfile.orgName;
+                mutateActiveProject(
+                  (p) => ({
+                    ...p,
+                    organizationId: nextProfile.orgId,
+                    consultancyBranding: {
+                      companyName: fullCompanyTitle,
+                      technicalLead: nextProfile.userName,
+                      creaOrCrBio: nextProfile.creaOrCrBio,
+                      logoDataUrl: nextProfile.logoDataUrl ?? p.consultancyBranding?.logoDataUrl,
+                    },
+                  }),
+                  'ATUALIZACAO_PERFIL_CONSULTORIA',
+                  `Perfil institucional atualizado para ${fullCompanyTitle} (${nextProfile.userName}).`
+                );
+                setSaveToast(`Perfil ${nextProfile.orgName} salvo e sincronizado com os relatórios.`);
+                setTimeout(() => setSaveToast(null), 3000);
+              }}
+              onChangeSpecialistMode={handleChangeSpecialistMode}
+              onChangeAccessibility={handleChangeAccessibility}
+            />
+          )}
         </main>
       </div>
-
-      {/* Lightweight Workspace Organization / Role Modal */}
-      {showAuthModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="nativa-panel w-full max-w-md p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#123B30]">Organização, Acesso e Isolamento de Dados</h3>
-              <button type="button" onClick={() => setShowAuthModal(false)}>
-                <X className="h-4 w-4 text-[#5A635F]" />
-              </button>
-            </div>
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block text-[11px] text-[#5A635F] mb-1">Organização / Consultoria (Tenant)</label>
-                <input
-                  className="nativa-input"
-                  value={userOrg.orgName}
-                  onChange={(e) => setUserOrg({ ...userOrg, orgName: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-[#5A635F] mb-1">Nome do Profissional (Trilha de Auditoria)</label>
-                <input
-                  className="nativa-input"
-                  value={userOrg.userName}
-                  onChange={(e) => setUserOrg({ ...userOrg, userName: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-[#5A635F] mb-1">Perfil de Acesso</label>
-                <select
-                  className="nativa-input"
-                  value={userOrg.role}
-                  onChange={(e) => setUserOrg({ ...userOrg, role: e.target.value })}
-                >
-                  <option>Responsável Técnico (Edição + Aprovação Evidências)</option>
-                  <option>Analista Ambiental (Edição)</option>
-                  <option>Revisor / Financiador (Leitura e Auditoria)</option>
-                </select>
-              </div>
-              <p className="text-[11px] text-[#5A635F]">
-                Em produção (Supabase/PostgreSQL + PostGIS), o isolamento de clientes aplica Row Level Security (RLS) por `organization_id` conforme `docs/schema.sql`.
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowAuthModal(false)}
-                className="w-full rounded-md bg-[#123B30] py-2 text-xs font-semibold text-white hover:bg-[#0D2B23]"
-              >
-                Confirmar Sessão
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

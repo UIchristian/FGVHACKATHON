@@ -155,15 +155,15 @@ export const INITIAL_EVIDENCE_RECORDS: EvidenceRecord[] = [
 export const DEMO_PROJECTS: NativaProject[] = [
   {
     id: 'demo-amazonia-abaetetuba',
-    organizationId: 'org-nativa-demo',
+    organizationId: 'org-bioverum',
     isDemo: true,
     demoTag: 'Projeto Demo 1 — Amazônia (Abaetetuba, PA)',
     createdAt: '2026-01-10T10:00:00Z',
     updatedAt: '2026-01-10T10:00:00Z',
     consultancyBranding: {
-      companyName: 'Consultoria Ambiental Demonstrativa — NATIVA Piloto',
-      technicalLead: 'Equipe Técnica Multidisciplinar (Exemplo)',
-      creaOrCrBio: 'Registro Profissional a Informar',
+      companyName: 'BioVerum — Inteligência & Consultoria Bioeconômica',
+      technicalLead: 'Equipe Técnica BioVerum',
+      creaOrCrBio: 'CREA / CRBio — BioVerum',
     },
     property: {
       id: 'prop-abaetetuba',
@@ -315,15 +315,15 @@ export const DEMO_PROJECTS: NativaProject[] = [
   },
   {
     id: 'demo-cerrado-df',
-    organizationId: 'org-nativa-demo',
+    organizationId: 'org-bioverum',
     isDemo: true,
     demoTag: 'Projeto Demo 2 — Cerrado (Distrito Federal)',
     createdAt: '2026-01-10T10:00:00Z',
     updatedAt: '2026-01-10T10:00:00Z',
     consultancyBranding: {
-      companyName: 'Consultoria Ambiental Demonstrativa — NATIVA Piloto',
-      technicalLead: 'Equipe Técnica Multidisciplinar (Exemplo)',
-      creaOrCrBio: 'Registro Profissional a Informar',
+      companyName: 'BioVerum — Inteligência & Consultoria Bioeconômica',
+      technicalLead: 'Equipe Técnica BioVerum',
+      creaOrCrBio: 'CREA / CRBio — BioVerum',
     },
     property: {
       id: 'prop-df-cerrado',

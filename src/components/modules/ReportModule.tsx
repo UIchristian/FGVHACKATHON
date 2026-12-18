@@ -74,9 +74,9 @@ export default function ReportModule({
 }: ReportModuleProps) {
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const brand = project.consultancyBranding ?? {
-    companyName: 'Consultoria Ambiental — Cliente NATIVA',
-    technicalLead: 'Responsável Técnico',
-    creaOrCrBio: 'CREA / CRBio a informar',
+    companyName: 'BioVerum — Inteligência & Consultoria Bioeconômica',
+    technicalLead: 'Equipe Técnica BioVerum',
+    creaOrCrBio: 'CREA / CRBio — BioVerum',
   };
 
   function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {

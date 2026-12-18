@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NativaProject } from '@/types/nativa';
+import { nativaProjectPayloadSchema } from '@/lib/schemas';
 import { listProjects, upsertProject } from '@/lib/storage';
 
 export async function GET(request: Request) {
@@ -11,11 +12,18 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as NativaProject;
-    if (!body?.id || !body?.property?.name) {
-      return NextResponse.json({ error: 'Projeto inválido: id e nome da propriedade são obrigatórios.' }, { status: 400 });
+    const json = await request.json();
+    const parsed = nativaProjectPayloadSchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: 'Payload de projeto inválido.',
+          issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+        },
+        { status: 400 }
+      );
     }
-    const saved = upsertProject(body);
+    const saved = upsertProject(parsed.data as unknown as NativaProject);
     return NextResponse.json({ project: saved }, { status: 201 });
   } catch (err) {
     return NextResponse.json(

@@ -81,3 +81,80 @@ body {
   z-index: 1;
   font-family: var(--font-inter), system-ui, sans-serif;
 }
+
+/* ============================================================================
+   Accessibility Modes (controlled from SettingsModule via root data attributes)
+   ============================================================================ */
+
+/* 1. High Contrast Mode (Field / Sunlight & Low Vision) */
+html[data-a11y-contrast="high"] body {
+  background-color: #EFECE2;
+  color: #111715;
+}
+
+html[data-a11y-contrast="high"] .nativa-panel {
+  border-color: #6E6B60;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+html[data-a11y-contrast="high"] .nativa-input {
+  border-color: #4A4840;
+  color: #111715;
+}
+
+html[data-a11y-contrast="high"] .text-\[\#5A635F\],
+html[data-a11y-contrast="high"] .text-\[\#4B5551\],
+html[data-a11y-contrast="high"] .text-\[\#6B726E\] {
+  color: #1F2925 !important;
+}
+
+/* 2. Colorblind-Safe Palette (Deuteranopia / Protanopia friendly blue vs amber) */
+html[data-a11y-colorblind="true"] {
+  --nativa-forest: #0F4C81;
+  --nativa-terracotta: #B45309;
+}
+
+html[data-a11y-colorblind="true"] .text-\[\#B66B42\] {
+  color: #B45309 !important;
+}
+
+html[data-a11y-colorblind="true"] .bg-\[\#B66B42\] {
+  background-color: #B45309 !important;
+}
+
+html[data-a11y-colorblind="true"] .bg-\[\#DCE9DC\] {
+  background-color: #DBEAFE !important;
+}
+
+/* 3. Reduced Motion */
+html[data-a11y-motion="reduce"] *,
+html[data-a11y-motion="reduce"] *::before,
+html[data-a11y-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* 4. Expanded Reading Spacing */
+html[data-a11y-spacing="wide"] body {
+  line-height: 1.65;
+  letter-spacing: 0.012em;
+}
+
+html[data-a11y-spacing="wide"] p,
+html[data-a11y-spacing="wide"] li,
+html[data-a11y-spacing="wide"] td {
+  line-height: 1.68 !important;
+}
+
+/* 5. Reinforced Keyboard Focus Ring */
+html[data-a11y-focus="strong"] button:focus-visible,
+html[data-a11y-focus="strong"] a:focus-visible,
+html[data-a11y-focus="strong"] input:focus-visible,
+html[data-a11y-focus="strong"] select:focus-visible,
+html[data-a11y-focus="strong"] textarea:focus-visible {
+  outline: 3px solid #D5AC62 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px rgba(18, 59, 48, 0.35) !important;
+}
