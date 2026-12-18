@@ -25,6 +25,7 @@ function createSeedDatabase(): RuntimeDatabase {
 export function readDatabase(): RuntimeDatabase {
   try {
     if (!fs.existsSync(DB_PATH)) {
+      if (memoryFallbackDb) return memoryFallbackDb;
       const seed = createSeedDatabase();
       writeDatabase(seed);
       return seed;
@@ -32,10 +33,12 @@ export function readDatabase(): RuntimeDatabase {
     const raw = fs.readFileSync(DB_PATH, 'utf-8');
     const parsed = JSON.parse(raw) as RuntimeDatabase;
     if (!Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+      if (memoryFallbackDb) return memoryFallbackDb;
       const seed = createSeedDatabase();
       writeDatabase(seed);
       return seed;
     }
+    memoryFallbackDb = parsed;
     return parsed;
   } catch {
     if (!memoryFallbackDb) memoryFallbackDb = createSeedDatabase();
