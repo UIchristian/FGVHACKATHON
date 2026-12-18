@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js
+.next/
+out/
+
+# Production
+build/
+
+# Env & secrets
+.env
+.env*.local
+
+# Local runtime user data (keep template/docs tracked)
+data/runtime-db.json
+
+# Debug & OS
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+next-env.d.ts

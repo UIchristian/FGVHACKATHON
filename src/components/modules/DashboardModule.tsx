@@ -1,0 +1,561 @@
+'use client';
+
+import React from 'react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import type {
+  ClimateAnalysisResult,
+  NativaProject,
+  PortfolioSimulationResult,
+  SpeciesRecord,
+} from '@/types/nativa';
+import { formatBrl, formatNumber, formatPct } from '@/lib/format';
+import { EvidenceGradeBadge, ProvenancePill } from '@/components/ProvenanceBadge';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Droplets,
+  Flame,
+  ShieldAlert,
+  Sprout,
+  TrendingUp,
+} from 'lucide-react';
+
+const CHART_COLORS = ['#123B30', '#456B4F', '#D5AC62', '#B66B42', '#6B8F71'];
+
+interface DashboardModuleProps {
+  project: NativaProject;
+  climate: ClimateAnalysisResult;
+  simulation: PortfolioSimulationResult;
+  speciesById: Record<string, SpeciesRecord>;
+  specialistMode: boolean;
+  onNavigate: (tab: string) => void;
+  onToggleFloodRegime: () => void;
+  onTriggerClimateCrisis: () => void;
+  onResetReferenceScenario: () => void;
+  onApplyCerradoPreset: (presetId: string) => void;
+  onSwitchDemoProject: (projectId: string) => void;
+}
+
+export default function DashboardModule({
+  project,
+  climate,
+  simulation,
+  speciesById,
+  specialistMode,
+  onNavigate,
+  onToggleFloodRegime,
+  onTriggerClimateCrisis,
+  onResetReferenceScenario,
+  onApplyCerradoPreset,
+  onSwitchDemoProject,
+}: DashboardModuleProps) {
+  const { property, simulationConfig } = project;
+  const { financial, monteCarlo } = simulation;
+  const isCrisis = simulationConfig.climateScenario.isCrisis;
+
+  const allocationData = Object.entries(simulation.weights)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, w], idx) => ({
+      id,
+      name: speciesById[id]?.popularName ?? id,
+      scientific: speciesById[id]?.scientificName ?? '',
+      pct: Math.round(w * 100),
+      ha: simulation.areaBySpeciesHa[id] ?? 0,
+      color: CHART_COLORS[idx % CHART_COLORS.length],
+    }));
+
+  // Count missing soil/diagnostic fields as explicit pending items
+  const soilPendings: string[] = [];
+  if (property.soil.ph === null || property.soil.ph === undefined) soilPendings.push('pH do solo');
+  if (property.soil.organicMatterPct === null || property.soil.organicMatterPct === undefined) soilPendings.push('Matéria orgânica');
+  if (property.soil.phosphorusMgDm3 === null || property.soil.phosphorusMgDm3 === undefined) soilPendings.push('Fósforo (P)');
+  if (property.soil.potassiumMgDm3 === null || property.soil.potassiumMgDm3 === undefined) soilPendings.push('Potássio (K)');
+  if (property.soil.ctcCmol === null || property.soil.ctcCmol === undefined) soilPendings.push('CTC');
+
+  return (
+    <div className="space-y-6">
+      {/* Executive Header Strip & 60-Second Demo Controls */}
+      <div className="nativa-panel p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-1.5 max-w-3xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-[#123B30] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">
+                {property.biome === 'amazonia' ? 'Bioma Amazônia' : 'Bioma Cerrado'}
+              </span>
+              <span className="rounded border border-[#DFDDD3] bg-[#F5F3EB] px-2 py-0.5 text-[11px] font-medium text-[#242E2B]">
+                {property.municipality} — {property.state}
+              </span>
+              <span className="rounded border border-[#DFDDD3] bg-white px-2 py-0.5 text-[11px] font-medium text-[#456B4F]">
+                {simulation.mode === 'saf_consorciado' ? 'Modo SAF Consorciado' : 'Modo Distribuição Territorial'}
+              </span>
+              {project.isDemo && (
+                <ProvenancePill
+                  provenance="demonstrativo"
+                  source="Projeto demonstrativo do Hackathon — mistura séries climáticas com parâmetros econômicos calibráveis"
+                />
+              )}
+            </div>
+            <h1 className="font-serif-editorial text-2xl font-semibold tracking-tight text-[#123B30]">
+              {property.name}
+            </h1>
+            <p className="text-sm text-[#4B5551]">
+              Simule o futuro econômico de uma floresta antes de plantar a primeira muda — integrando biologia, clima, risco financeiro e mercado em São Paulo.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSwitchDemoProject('demo-amazonia-abaetetuba')}
+              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                project.id === 'demo-amazonia-abaetetuba'
+                  ? 'border-[#123B30] bg-[#123B30] text-white'
+                  : 'border-[#CFCBC0] bg-white text-[#242E2B] hover:bg-[#F5F3EB]'
+              }`}
+            >
+              Demo 1: Amazônia (PA)
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchDemoProject('demo-cerrado-df')}
+              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                project.id === 'demo-cerrado-df'
+                  ? 'border-[#123B30] bg-[#123B30] text-white'
+                  : 'border-[#CFCBC0] bg-white text-[#242E2B] hover:bg-[#F5F3EB]'
+              }`}
+            >
+              Demo 2: Cerrado (DF)
+            </button>
+            {!isCrisis ? (
+              <button
+                type="button"
+                onClick={onTriggerClimateCrisis}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#B66B42] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#9D5935] transition-colors"
+              >
+                <AlertTriangle className="h-3.5 w-3.5" />
+                Simular uma crise climática
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onResetReferenceScenario}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-[#DCE9DC] px-3.5 py-1.5 text-xs font-semibold text-[#123B30] hover:bg-[#CDE0CD]"
+              >
+                Restaurar cenário de referência
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Interactive Biome-Specific Quick Switch Bar */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE8DF] pt-3 text-xs">
+          {property.biome === 'amazonia' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-[#242E2B]">Condição hidrológica da área:</span>
+              <button
+                type="button"
+                onClick={onToggleFloodRegime}
+                className="inline-flex items-center gap-1.5 rounded border border-[#123B30]/30 bg-[#F5F3EB] px-2.5 py-1 font-medium text-[#123B30] hover:bg-[#DCE9DC]/60"
+              >
+                <Droplets className="h-3.5 w-3.5 text-[#456B4F]" />
+                {property.environment.floodRegime === 'terra_firme'
+                  ? 'Terra Firme (clique para alternar para Várzea / Inundação Periódica)'
+                  : 'Várzea / Inundação Periódica (clique para alternar para Terra Firme)'}
+              </button>
+              <span className="text-[#5A635F]">
+                Alterar a hidrologia recalcula imediatamente elegibilidade e composição de espécies.
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-[#242E2B]">Cenários rápidos Cerrado (DF):</span>
+              {[
+                { id: 'referencia', label: 'Referência' },
+                { id: 'precip_menos_20', label: '-20% Precipitação' },
+                { id: 'queda_precos_20', label: '-20% Preços' },
+                { id: 'restricao_capital', label: 'Restrição Capital (R$ 55k)' },
+                { id: 'otimizado', label: 'Portfólio Otimizado' },
+              ].map((btn) => (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() => onApplyCerradoPreset(btn.id)}
+                  className="rounded border border-[#CFCBC0] bg-[#FAF9F5] px-2.5 py-1 font-medium text-[#242E2B] hover:border-[#123B30] hover:bg-[#DCE9DC]/40"
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <span className="font-mono-tabular text-[11px] text-[#5A635F]">
+            Cenário ativo: <strong className="text-[#123B30]">{simulationConfig.climateScenario.name}</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* Crisis Alert Banner when active */}
+      {isCrisis && (
+        <div className="flex flex-col gap-2 rounded-lg border border-[#B66B42] bg-[#FAF1EC] p-4 text-sm text-[#783B1B] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B66B42]" />
+            <div>
+              <p className="font-semibold">
+                Modo Crise Climática Ativo (+2,5 °C, -25% chuva, seca prolongada, choque de custos/preços)
+              </p>
+              <p className="text-xs mt-0.5">
+                Todas as curvas de produtividade, mortalidade, covariância, composição do portfólio e frequências de prejuízo foram recalculadas ao vivo. Este é um cenário hipotético de estresse sem probabilidade calibrada.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('simulador')}
+            className="shrink-0 rounded bg-[#B66B42] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9D5935]"
+          >
+            Inspecionar no Simulador
+          </button>
+        </div>
+      )}
+
+      {/* Priority KPI Strip (Section 21) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <KpiCard
+          label="Área Analisada"
+          value={`${formatNumber(simulation.effectiveAreaHa, 1)} ha`}
+          sub={`Total imóvel: ${formatNumber(property.totalAreaHa, 0)} ha`}
+          provenance="usuario"
+        />
+        <KpiCard
+          label="Investimento Inicial"
+          value={formatBrl(financial.initialInvestmentBrl)}
+          sub={
+            financial.budgetExceededBrl > 0
+              ? `Excede capital em ${formatBrl(financial.budgetExceededBrl)}`
+              : `Capital disp.: ${formatBrl(property.availableCapitalBrl)}`
+          }
+          alert={financial.budgetExceededBrl > 0}
+          provenance="modelo"
+        />
+        <KpiCard
+          label="VPL Esperado"
+          value={formatBrl(financial.npvBrl)}
+          sub={`TIR: ${financial.irrPct !== null ? `${formatNumber(financial.irrPct, 1)}% a.a.` : 'N/A'} · ${simulationConfig.horizonYears} anos`}
+          alert={financial.npvBrl <= 0}
+          positive={financial.npvBrl > 0}
+          provenance="modelo"
+        />
+        <KpiCard
+          label="Risco de Prejuízo (Sim.)"
+          value={formatPct(monteCarlo.simulatedLossFrequencyPct, 1)}
+          sub={`${monteCarlo.runs.toLocaleString('pt-BR')} cenários · P50 ${formatBrl(monteCarlo.medianNpvBrl, true)}`}
+          alert={monteCarlo.simulatedLossFrequencyPct >= 30}
+          provenance="modelo"
+        />
+        <KpiCard
+          label="1ª Receita / Giro"
+          value={financial.firstRevenueYear ? `Ano ${financial.firstRevenueYear}` : '—'}
+          sub={`Giro máx.: ${formatBrl(financial.workingCapitalNeededBrl, true)}`}
+          provenance="modelo"
+        />
+        <KpiCard
+          label="Confiabilidade Evidências"
+          value={`${simulation.evidenceConfidenceIndex}/100`}
+          sub={`Resiliência clim.: ${simulation.climateResilienceScore}/100`}
+          provenance="literatura"
+        />
+      </div>
+
+      {/* Main Executive Recommendation Panel */}
+      <div
+        className={`nativa-panel p-4 border-l-4 ${
+          financial.viable ? 'border-l-[#123B30]' : 'border-l-[#B66B42]'
+        }`}
+      >
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#456B4F]">
+              {financial.viable ? (
+                <CheckCircle2 className="h-4 w-4 text-[#123B30]" />
+              ) : (
+                <AlertTriangle className="h-4 w-4 text-[#B66B42]" />
+              )}
+              Síntese Decisória do Portfólio
+            </div>
+            <p className="text-sm leading-relaxed text-[#242E2B]">{simulation.recommendationSummary}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('simulador')}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#123B30] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0D2B23]"
+            >
+              Otimizar Portfólio <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('relatorio')}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#123B30] bg-white px-3.5 py-2 text-xs font-semibold text-[#123B30] hover:bg-[#F5F3EB]"
+            >
+              Gerar Relatório PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Two Core Visuals: Species Allocation + Cumulative Cash Flow */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="nativa-panel p-5 lg:col-span-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-[#123B30]">Espécies Recomendadas (% da Área)</h2>
+              <p className="text-xs text-[#5A635F]">
+                Diversidade funcional: {simulation.functionalDiversityScore}/100 · Soma exata = {formatNumber(simulation.effectiveAreaHa, 1)} ha
+              </p>
+            </div>
+            <Sprout className="h-4 w-4 text-[#456B4F]" />
+          </div>
+
+          {allocationData.length > 0 ? (
+            <>
+              <div className="h-[200px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={allocationData} layout="vertical" margin={{ left: 10, right: 20, top: 4, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" horizontal={false} />
+                    <XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11 }} />
+                    <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: '#242E2B' }} />
+                    <Tooltip
+                      formatter={(val: unknown, _name, item) => [
+                        `${val}% (${item?.payload?.ha ?? 0} ha)`,
+                        item?.payload?.scientific ?? 'Alocação',
+                      ]}
+                    />
+                    <Bar dataKey="pct" radius={[0, 4, 4, 0]}>
+                      {allocationData.map((entry) => (
+                        <Cell key={entry.id} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="divide-y divide-[#EFECE4] text-xs">
+                {allocationData.map((row) => {
+                  const el = simulation.eligibility.find((e) => e.speciesId === row.id);
+                  return (
+                    <div key={row.id} className="flex items-center justify-between py-2">
+                      <div>
+                        <span className="font-medium text-[#242E2B]">{row.name}</span>{' '}
+                        <span className="italic text-[#5A635F]">{row.scientific}</span>
+                      </div>
+                      <div className="flex items-center gap-2 font-mono-tabular">
+                        <span>{row.ha} ha ({row.pct}%)</span>
+                        {el && <EvidenceGradeBadge grade={el.evidenceGrade} />}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="rounded border border-[#B66B42]/40 bg-[#FAF1EC] p-4 text-xs text-[#783B1B]">
+              Nenhuma espécie elegível para compor o portfólio sob as condições ambientais atuais.
+            </div>
+          )}
+        </div>
+
+        <div className="nativa-panel p-5 lg:col-span-7 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-[#123B30]">
+                Fluxo de Caixa Acumulado ({simulationConfig.useNominalValues ? 'Valores Nominais' : 'Valores Reais'})
+              </h2>
+              <p className="text-xs text-[#5A635F]">
+                Payback simples: {financial.simplePaybackYears ? `${financial.simplePaybackYears} anos` : 'Fora do horizonte'} · Payback descontado:{' '}
+                {financial.discountedPaybackYears ? `${financial.discountedPaybackYears} anos` : 'Fora do horizonte'}
+              </p>
+            </div>
+            <TrendingUp className="h-4 w-4 text-[#456B4F]" />
+          </div>
+
+          <div className="h-[250px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={financial.cashFlows} margin={{ top: 10, right: 14, left: 10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#EAE8DF" />
+                <XAxis dataKey="year" tickFormatter={(v) => `A${v}`} tick={{ fontSize: 11 }} />
+                <YAxis tickFormatter={(v) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 11 }} />
+                <Tooltip
+                  formatter={(v: unknown, name: string) => [
+                    formatBrl(Number(v)),
+                    name === 'cumulativeCashFlowBrl' ? 'Caixa Acumulado' : 'VPL Acumulado (Descontado)',
+                  ]}
+                  labelFormatter={(l) => `Ano ${l}`}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="cumulativeCashFlowBrl"
+                  stroke="#123B30"
+                  fill="#DCE9DC"
+                  fillOpacity={0.65}
+                  strokeWidth={2}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="cumulativeDiscountedBrl"
+                  stroke="#456B4F"
+                  fill="none"
+                  strokeDasharray="4 3"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          {specialistMode && (
+            <div className="grid grid-cols-3 gap-3 border-t border-[#EFECE4] pt-3 text-xs font-mono-tabular">
+              <div>
+                <span className="text-[#5A635F] block font-sans">VaR 95% (P5)</span>
+                <strong className={monteCarlo.var95Brl < 0 ? 'text-[#B66B42]' : 'text-[#123B30]'}>
+                  {formatBrl(monteCarlo.var95Brl)}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#5A635F] block font-sans">CVaR 95% (Cauda)</span>
+                <strong className={monteCarlo.cvar95Brl < 0 ? 'text-[#B66B42]' : 'text-[#123B30]'}>
+                  {formatBrl(monteCarlo.cvar95Brl)}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#5A635F] block font-sans">Preço Mín. Equilíbrio</span>
+                <strong className="text-[#242E2B]">
+                  R$ {formatNumber(financial.minCommercialPricePerKgBrl, 2)}/kg
+                </strong>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Environmental Risks & Pending Diagnostics Strip */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="nativa-panel p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#123B30]">Principais Riscos Ambientais e Climáticos</h3>
+            <Flame className="h-4 w-4 text-[#B66B42]" />
+          </div>
+          <p className="text-xs leading-relaxed text-[#242E2B]">{climate.plainLanguageSummary}</p>
+          <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
+            <div className="rounded bg-[#FAF9F5] border border-[#EAE8DF] p-2.5">
+              <span className="text-[11px] text-[#5A635F] block">Precipitação Média</span>
+              <strong className="font-mono-tabular text-[#123B30]">{Math.round(climate.annualPrecipMeanMm)} mm/ano</strong>
+            </div>
+            <div className="rounded bg-[#FAF9F5] border border-[#EAE8DF] p-2.5">
+              <span className="text-[11px] text-[#5A635F] block">Déficit Hídrico Anual</span>
+              <strong className="font-mono-tabular text-[#B66B42]">{Math.round(climate.annualWaterDeficitMm)} mm</strong>
+            </div>
+            <div className="rounded bg-[#FAF9F5] border border-[#EAE8DF] p-2.5">
+              <span className="text-[11px] text-[#5A635F] block">Anos c/ Seca Crítica</span>
+              <strong className="font-mono-tabular text-[#242E2B]">
+                {climate.yearsExceedingDryThreshold}/{climate.yearsAnalyzed} anos
+              </strong>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('clima')}
+            className="text-xs font-semibold text-[#123B30] hover:underline inline-flex items-center gap-1"
+          >
+            Abrir Inteligência Climática e Calendário <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+
+        <div className="nativa-panel p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#123B30]">Pendências de Diagnóstico & Governança</h3>
+            <ProvenancePill provenance={climate.apiLive ? 'observado' : 'demonstrativo'} compact />
+          </div>
+          {soilPendings.length > 0 ? (
+            <div className="rounded border border-[#D5AC62]/60 bg-[#FBF7EC] p-3 text-xs text-[#6B4E12]">
+              <strong className="block mb-1">Parâmetros edáficos ausentes (laudo laboratorial pendente):</strong>
+              <span>{soilPendings.join(', ')}.</span>
+            </div>
+          ) : (
+            <div className="rounded border border-[#456B4F]/30 bg-[#DCE9DC]/40 p-3 text-xs text-[#123B30]">
+              Caracterização edáfica básica preenchida. Validar recomendações de calagem/adubação com laudo agronômico.
+            </div>
+          )}
+          <div className="text-xs text-[#5A635F] space-y-1">
+            <p>
+              • <strong>Espécies descartadas:</strong>{' '}
+              {simulation.eligibility.filter((e) => !e.eligible && speciesById[e.speciesId]?.biome === property.biome).length}{' '}
+              no bioma atual (ver justificativas fisiológicas no Simulador).
+            </p>
+            <p>
+              • <strong>Conexão comercial SP:</strong> Compradores paulistas estão classificados por nível de verificação (sem atribuir parcerias não confirmadas).
+            </p>
+          </div>
+          <div className="flex gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => onNavigate('territorial')}
+              className="text-xs font-semibold text-[#123B30] hover:underline inline-flex items-center gap-1"
+            >
+              Completar Diagnóstico <ArrowRight className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('mercado')}
+              className="text-xs font-semibold text-[#456B4F] hover:underline inline-flex items-center gap-1"
+            >
+              Ver Compradores SP <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KpiCard({
+  label,
+  value,
+  sub,
+  alert,
+  positive,
+  provenance,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  alert?: boolean;
+  positive?: boolean;
+  provenance: 'observado' | 'literatura' | 'modelo' | 'usuario' | 'hipotetico' | 'demonstrativo';
+}) {
+  return (
+    <div className="nativa-panel p-3.5 flex flex-col justify-between gap-1.5">
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-[11px] font-medium text-[#5A635F] truncate">{label}</span>
+        <ProvenancePill provenance={provenance} compact />
+      </div>
+      <div
+        className={`font-mono-tabular text-lg font-semibold tracking-tight ${
+          alert ? 'text-[#B66B42]' : positive ? 'text-[#123B30]' : 'text-[#242E2B]'
+        }`}
+      >
+        {value}
+      </div>
+      <div className="text-[11px] text-[#5A635F] leading-snug">{sub}</div>
+    </div>
+  );
+}

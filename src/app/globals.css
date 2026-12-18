@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --nativa-forest: #123B30;
+  --nativa-moss: #456B4F;
+  --nativa-sage: #DCE9DC;
+  --nativa-sand: #F5F3EB;
+  --nativa-white: #FFFFFF;
+  --nativa-terracotta: #B66B42;
+  --nativa-gold: #D5AC62;
+  --nativa-graphite: #242E2B;
+  --nativa-border: #DFDDD3;
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: var(--nativa-sand);
+  color: var(--nativa-graphite);
+}
+
+.font-serif-editorial {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+}
+
+.font-mono-tabular {
+  font-family: 'IBM Plex Mono', 'Cascadia Code', Consolas, ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom clean institutional panel */
+.nativa-panel {
+  background-color: #FFFFFF;
+  border: 1px solid #DFDDD3;
+  border-radius: 8px;
+}
+
+.nativa-input {
+  width: 100%;
+  border: 1px solid #CFCBC0;
+  border-radius: 6px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.875rem;
+  background-color: #FFFFFF;
+  color: #242E2B;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nativa-input:focus {
+  outline: none;
+  border-color: #123B30;
+  box-shadow: 0 0 0 2px rgba(18, 59, 48, 0.12);
+}
+
+.leaflet-container {
+  z-index: 1;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
